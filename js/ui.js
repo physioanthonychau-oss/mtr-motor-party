@@ -132,6 +132,128 @@
     }
   }
 
+  // ==================== SMOOTH VECTOR TRANSIT PATH GEOMETRY HELPERS ====================
+  // Converts any array of [x,y] waypoints into a sleek SVG path with rounded quadratic Bézier corners
+  function buildRoundedPath(pts, radius) {
+    if (!pts || pts.length < 2) return '';
+    if (pts.length === 2) return `M ${pts[0][0]} ${pts[0][1]} L ${pts[1][0]} ${pts[1][1]}`;
+    const rMax = radius || 24;
+    let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const prev = pts[i - 1];
+      const curr = pts[i];
+      const next = pts[i + 1];
+      const v1x = prev[0] - curr[0], v1y = prev[1] - curr[1];
+      const v2x = next[0] - curr[0], v2y = next[1] - curr[1];
+      const len1 = Math.hypot(v1x, v1y);
+      const len2 = Math.hypot(v2x, v2y);
+      if (len1 < 0.5 || len2 < 0.5) continue;
+      // Check if nearly collinear -> straight line
+      const dot = (v1x * v2x + v1y * v2y) / (len1 * len2);
+      if (dot < -0.985) {
+        d += ` L ${curr[0].toFixed(1)} ${curr[1].toFixed(1)}`;
+        continue;
+      }
+      const r = Math.min(rMax, len1 * 0.44, len2 * 0.44);
+      const p1x = curr[0] + (v1x / len1) * r;
+      const p1y = curr[1] + (v1y / len1) * r;
+      const p2x = curr[0] + (v2x / len2) * r;
+      const p2y = curr[1] + (v2y / len2) * r;
+      d += ` L ${p1x.toFixed(1)} ${p1y.toFixed(1)} Q ${curr[0].toFixed(1)} ${curr[1].toFixed(1)} ${p2x.toFixed(1)} ${p2y.toFixed(1)}`;
+    }
+    const last = pts[pts.length - 1];
+    d += ` L ${last[0].toFixed(1)} ${last[1].toFixed(1)}`;
+    return d;
+  }
+
+  // Converts a closed polygon into a smooth rounded organic coastline
+  function buildRoundedClosedPath(pts, radius) {
+    if (!pts || pts.length < 3) return '';
+    const rMax = radius || 34;
+    const n = pts.length;
+    const segments = [];
+    for (let i = 0; i < n; i++) {
+      const prev = pts[(i - 1 + n) % n];
+      const curr = pts[i];
+      const next = pts[(i + 1) % n];
+      const v1x = prev[0] - curr[0], v1y = prev[1] - curr[1];
+      const v2x = next[0] - curr[0], v2y = next[1] - curr[1];
+      const len1 = Math.hypot(v1x, v1y);
+      const len2 = Math.hypot(v2x, v2y);
+      const r = Math.min(rMax, len1 * 0.42, len2 * 0.42);
+      segments.push({
+        inPt: [curr[0] + (v1x / len1) * r, curr[1] + (v1y / len1) * r],
+        ctrl: curr,
+        outPt: [curr[0] + (v2x / len2) * r, curr[1] + (v2y / len2) * r]
+      });
+    }
+    let d = `M ${segments[0].inPt[0].toFixed(1)} ${segments[0].inPt[1].toFixed(1)}`;
+    for (let i = 0; i < n; i++) {
+      const s = segments[i];
+      const nxt = segments[(i + 1) % n];
+      d += ` Q ${s.ctrl[0].toFixed(1)} ${s.ctrl[1].toFixed(1)} ${s.outPt[0].toFixed(1)} ${s.outPt[1].toFixed(1)}`;
+      d += ` L ${nxt.inPt[0].toFixed(1)} ${nxt.inPt[1].toFixed(1)}`;
+    }
+    return d + ' Z';
+  }
+
+  // Orthogonal/45° transit-diagram corner bends inserted between real stations for authentic HK MTR elegance
+  const TRANSIT_BEND_CORNERS = {
+    'twl:ssp>pre': [[742, 412]],
+    'twl:tst>adm': [[742, 718], [722, 744]],
+    'ktl:hom>ymt': [[750, 584]],
+    'ktl:pre>skm': [[750, 412]],
+    'ktl:chh>kob': [[1152, 412]],
+    'ktl:lat>yat': [[1152, 608]],
+    'tko:qub>yat': [[1170, 744], [1190, 720]],
+    'tko:tko>hah': [[1346, 608]],
+    'tko:tko>lhp': [[1350, 622]],
+    'isl:swh>skw': [[1278, 748]],
+    'isl:skw>hfc': [[1334, 796]],
+    'sil:adm>ocp': [[744, 766]],
+    'sil:ocp>wch': [[744, 848]],
+    'sil:wch>let': [[620, 868]],
+    'tml:sih>tis': [[158, 168]],
+    'tml:tis>lop': [[206, 168]],
+    'tml:tww>mef': [[534, 356]],
+    'tml:aus>ets': [[690, 666]],
+    'tml:ets>huh': [[836, 666]],
+    'tml:hom>tkw': [[948, 584]],
+    'tml:tkw>suw': [[1036, 540]],
+    'tml:dih>hik': [[1036, 356]],
+    'tml:hik>taw': [[890, 356]],
+    'tml:taw>ckt': [[964, 342]],
+    'tml:stw>cio': [[964, 186]],
+    'erl:lmc>shs': [[542, 218]],
+    'erl:uni>fot': [[856, 182]],
+    'erl:uni>rac': [[892, 188]],
+    'erl:rac>sht': [[892, 288]],
+    'erl:huh>exc': [[856, 690]],
+    'erl:exc>adm': [[724, 706]],
+    'tcl:lak>nac': [[534, 416]],
+    'tcl:kow>hok': [[534, 708]],
+    'ael:air>tsy': [[222, 578], [268, 578], [398, 464]],
+    'ael:tsy>kow': [[526, 464]],
+    'ael:kow>hok': [[526, 700]],
+    'drl:sun>dis': [[382, 546]]
+  };
+
+  // Parallel track offsets so shared corridors display crisp dual-color MTR rails side-by-side!
+  function getLineStationOffset(lineId, stId) {
+    if (lineId === 'twl' && (stId === 'pre' || stId === 'mok' || stId === 'ymt')) return [-4, 0];
+    if (lineId === 'ktl' && (stId === 'pre' || stId === 'mok' || stId === 'ymt')) return [4, 0];
+    if (lineId === 'twl' && (stId === 'adm' || stId === 'cen')) return [0, -4];
+    if (lineId === 'isl' && (stId === 'adm' || stId === 'cen' || stId === 'nop' || stId === 'qub')) return [0, 3.5];
+    if (lineId === 'tko' && (stId === 'nop' || stId === 'qub')) return [0, -3.5];
+    if (lineId === 'tko' && (stId === 'yat' || stId === 'tik')) return [0, 3.5];
+    if (lineId === 'ktl' && (stId === 'yat' || stId === 'tik')) return [0, -3.5];
+    if (lineId === 'ael' && (stId === 'tsy' || stId === 'kow')) return [-4.5, 0];
+    if (lineId === 'tcl' && (stId === 'tsy' || stId === 'kow')) return [4.5, 0];
+    if (lineId === 'ael' && stId === 'hok') return [0, -4];
+    if (lineId === 'tcl' && stId === 'hok') return [0, 3];
+    return [0, 0];
+  }
+
   // ==================== COMPLETE 98-STATION OFFICIAL HK MTR MAP SVG ====================
   function renderMtrBoardSvg(state) {
     const stations = M.STATIONS;
@@ -140,7 +262,8 @@
     const turnTrail = new Set(state.turnPath || []);
 
     // Interactive neighbor options when in 'await_step_move'
-    const moveOptions = state.phase === 'await_step_move' ? E.getMoveOptions(state) : [];
+    const isStepPhase = state.phase === 'await_step_move';
+    const moveOptions = isStepPhase ? E.getMoveOptions(state) : [];
     const moveOptById = {};
     moveOptions.forEach((o) => { moveOptById[o.stationId] = o; });
 
@@ -151,104 +274,127 @@
       goalByStation[p.goalStationId].push(p);
     });
 
-    // 1. Render all 10 official HK MTR line polylines passing strictly through exact station coords
-    const tracksSvg = M.LINE_SEQUENCES.map((seg) => {
+    // 1. Build smooth rounded SVG paths for all 10 Official HK MTR Lines (with crisp white outer casing!)
+    const trackCasings = [];
+    const trackStrokes = [];
+    M.LINE_SEQUENCES.forEach((seg) => {
       const ln = M.OFFICIAL_LINES[seg.line];
-      const pts = seg.seq
-        .map((id) => M.STATION_BY_ID[id])
-        .filter(Boolean)
-        .map((s) => `${s.x},${s.y}`)
-        .join(' ');
-      if (seg.line === 'walk') {
-        return `<polyline points="${pts}" fill="none" stroke="#334155" stroke-width="5" stroke-dasharray="6 5" stroke-linecap="round"/>`;
+      const pts = [];
+      for (let i = 0; i < seg.seq.length; i++) {
+        const sid = seg.seq[i];
+        const sObj = M.STATION_BY_ID[sid];
+        if (!sObj) continue;
+        const off = getLineStationOffset(seg.line, sid);
+        pts.push([sObj.x + off[0], sObj.y + off[1]]);
+        if (i < seg.seq.length - 1) {
+          const nextId = seg.seq[i + 1];
+          const bendKey = `${seg.line}:${sid}>${nextId}`;
+          const bends = TRANSIT_BEND_CORNERS[bendKey];
+          if (bends) bends.forEach((b) => pts.push(b));
+        }
       }
-      const w = seg.line === 'ael' ? 5 : 7.5;
-      return `<polyline points="${pts}" fill="none" stroke="${ln.color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    }).join('');
+      const d = buildRoundedPath(pts, seg.line === 'tml' ? 28 : 24);
+      if (!d) return;
+      if (seg.line === 'walk') {
+        trackStrokes.push(`<path d="${d}" fill="none" stroke="#ffffff" stroke-width="8.5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#334155" stroke-width="4.5" stroke-dasharray="5 5" stroke-linecap="round"/>`);
+        return;
+      }
+      const w = seg.line === 'ael' ? 5.5 : 7.5;
+      trackCasings.push(`<path d="${d}" fill="none" stroke="#ffffff" stroke-width="${w + 3.5}" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>`);
+      trackStrokes.push(`<path d="${d}" fill="none" stroke="${ln.color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`);
+    });
 
-    // 2. Highlight active player's turn trail
+    // 2. Smooth glowing turn trail
     let trailSvg = '';
     if (state.turnPath && state.turnPath.length > 1) {
       const tPts = state.turnPath
         .map((id) => M.STATION_BY_ID[id])
         .filter(Boolean)
-        .map((s) => `${s.x},${s.y}`)
-        .join(' ');
-      trailSvg = `<polyline points="${tPts}" fill="none" stroke="#facc15" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>`;
+        .map((s) => [s.x, s.y]);
+      const td = buildRoundedPath(tPts, 20);
+      trailSvg = `<path d="${td}" fill="none" stroke="#facc15" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>`;
     }
 
-    // 3. Render all 98 Real Hong Kong MTR Stations
+    // 3. Render Base 98 Real Hong Kong MTR Stations (clean MTR circles + pill capsules at interchanges)
     const stationsSvg = stations.map((s) => {
       const isStar = starSet.has(s.id);
       const goalPlayers = goalByStation[s.id] || [];
       const isGoal = goalPlayers.length > 0;
       const isActiveGoal = active && active.goalStationId === s.id;
-      const moveOpt = moveOptById[s.id];
-      const isClickableStep = !!moveOpt;
+      const isClickableStep = !!moveOptById[s.id];
       const isSelected = ui.selectedStationId === s.id;
       const isTrail = turnTrail.has(s.id);
       const primaryColor = (M.OFFICIAL_LINES[s.lines[0]] || M.OFFICIAL_LINES.twl).color;
+      const secondColor = s.lines[1] ? (M.OFFICIAL_LINES[s.lines[1]] || M.OFFICIAL_LINES.twl).color : null;
 
-      // Label placement
       let lblX = s.x, lblY = s.y, subY = s.y, anchor = 'middle';
       switch (s.lblPos) {
-        case 'top':    lblY = s.y - 14; subY = lblY - 9; anchor = 'middle'; break;
-        case 'bottom': lblY = s.y + 20; subY = lblY + 9; anchor = 'middle'; break;
-        case 'left':   lblX = s.x - 14; lblY = s.y - 1; subY = lblY + 9; anchor = 'end'; break;
-        case 'right':  lblX = s.x + 14; lblY = s.y - 1; subY = lblY + 9; anchor = 'start'; break;
-        case 'tl':     lblX = s.x - 12; lblY = s.y - 13; subY = lblY - 9; anchor = 'end'; break;
-        default:       lblY = s.y - 14; subY = lblY - 9; anchor = 'middle';
+        case 'top':    lblY = s.y - 15; subY = lblY - 9.5; anchor = 'middle'; break;
+        case 'bottom': lblY = s.y + 21; subY = lblY + 9.5; anchor = 'middle'; break;
+        case 'left':   lblX = s.x - 15; lblY = s.y - 1; subY = lblY + 9.5; anchor = 'end'; break;
+        case 'right':  lblX = s.x + 15; lblY = s.y - 1; subY = lblY + 9.5; anchor = 'start'; break;
+        case 'tl':     lblX = s.x - 13; lblY = s.y - 14; subY = lblY - 9.5; anchor = 'end'; break;
+        default:       lblY = s.y - 15; subY = lblY - 9.5; anchor = 'middle';
       }
 
-      const r = isClickableStep ? 13 : (s.interchange ? 9 : 6.5);
-      const clickableHalo = isClickableStep ? `
-        <circle cx="${s.x}" cy="${s.y}" r="22" fill="#22c55e" opacity="0.28" class="star-pulse-ring"/>
-        <circle cx="${s.x}" cy="${s.y}" r="14" fill="#dcfce7" stroke="#16a34a" stroke-width="3.5"/>
-      ` : '';
+      // Authentic pill-shaped interchange capsule vs crisp circular station node
+      const isVertCapsule = s.id === 'pre' || s.id === 'mok' || s.id === 'ymt' || s.id === 'tsy' || s.id === 'kow';
+      let nodeShape = '';
+      if (!isStar && !isClickableStep) {
+        if (s.interchange && secondColor) {
+          if (isVertCapsule) {
+            nodeShape = `
+              <rect class="st-ring" x="${s.x - 10}" y="${s.y - 6.5}" width="20" height="13" rx="6.5" fill="#ffffff" stroke="${isSelected ? '#0b2545' : '#1e293b'}" stroke-width="${isSelected ? 3.5 : 2.6}"/>
+              <circle cx="${s.x - 4}" cy="${s.y}" r="2.6" fill="${primaryColor}"/>
+              <circle cx="${s.x + 4}" cy="${s.y}" r="2.6" fill="${secondColor}"/>
+            `;
+          } else {
+            nodeShape = `
+              <rect class="st-ring" x="${s.x - 6.5}" y="${s.y - 10}" width="13" height="20" rx="6.5" fill="#ffffff" stroke="${isSelected ? '#0b2545' : '#1e293b'}" stroke-width="${isSelected ? 3.5 : 2.6}"/>
+              <circle cx="${s.x}" cy="${s.y - 4}" r="2.6" fill="${primaryColor}"/>
+              <circle cx="${s.x}" cy="${s.y + 4}" r="2.6" fill="${secondColor}"/>
+            `;
+          }
+        } else {
+          nodeShape = `
+            <circle class="st-ring" cx="${s.x}" cy="${s.y}" r="${s.interchange ? 8 : 6.2}"
+                    fill="#ffffff"
+                    stroke="${isSelected ? '#0b2545' : (s.interchange ? '#1e293b' : primaryColor)}"
+                    stroke-width="${isSelected ? 3.5 : 2.6}"/>
+          `;
+        }
+      }
 
-      const starBadge = isStar ? `
-        <circle cx="${s.x}" cy="${s.y}" r="24" fill="#fef08a" stroke="#eab308" stroke-width="3.5" class="star-pulse-ring"/>
-        <text x="${s.x}" y="${s.y + 8}" text-anchor="middle" font-size="24">⭐</text>
+      const starBadge = isStar && !isClickableStep ? `
+        <circle cx="${s.x}" cy="${s.y}" r="22" fill="#fef08a" stroke="#eab308" stroke-width="3.2" class="star-pulse-ring"/>
+        <text x="${s.x}" y="${s.y + 8}" text-anchor="middle" font-size="22">⭐</text>
       ` : '';
 
       const goalBadge = isGoal ? `
-        <circle cx="${s.x}" cy="${s.y}" r="${isActiveGoal ? 22 : 17}" fill="${isActiveGoal ? '#fee2e2' : '#f1f5f9'}" stroke="${isActiveGoal ? '#dc2626' : '#0b2545'}" stroke-width="3" stroke-dasharray="5 3"/>
-        <rect x="${s.x - 24}" y="${s.y - 36}" width="48" height="19" rx="9" fill="#dc2626" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="${s.x}" cy="${s.y}" r="${isActiveGoal ? 21 : 16}" fill="${isActiveGoal ? '#fee2e2' : '#f1f5f9'}" stroke="${isActiveGoal ? '#dc2626' : '#0b2545'}" stroke-width="3" stroke-dasharray="5 3"/>
+        <rect x="${s.x - 24}" y="${s.y - 36}" width="48" height="19" rx="9.5" fill="#dc2626" stroke="#ffffff" stroke-width="2"/>
         <text x="${s.x}" y="${s.y - 23}" text-anchor="middle" font-size="10.5" font-weight="900" fill="#ffffff">🏁終點</text>
       ` : '';
 
-      const cls = isClickableStep ? 'station-node is-step-target' : 'station-node';
-      const dataAttr = isClickableStep ? `data-step-to="${s.id}"` : `data-station-id="${s.id}"`;
-
       return `
-        <g class="${cls}" ${dataAttr}>
-          ${isTrail ? `<circle cx="${s.x}" cy="${s.y}" r="13" fill="#fde047" opacity="0.55"/>` : ''}
-          ${clickableHalo}
+        <g class="station-node" data-station-id="${s.id}">
+          ${isTrail ? `<circle cx="${s.x}" cy="${s.y}" r="13" fill="#fde047" opacity="0.52"/>` : ''}
           ${goalBadge}
           ${starBadge}
-          ${!isStar ? `
-            <circle class="st-ring" cx="${s.x}" cy="${s.y}" r="${r}"
-                    fill="${isClickableStep ? '#bbf7d0' : '#ffffff'}"
-                    stroke="${isSelected ? '#0b2545' : (isClickableStep ? '#15803d' : (s.interchange ? '#0b2545' : primaryColor))}"
-                    stroke-width="${isSelected || isClickableStep ? 3.5 : (s.interchange ? 3 : 2.5)}"/>
-            ${s.interchange && !isClickableStep ? `<circle cx="${s.x}" cy="${s.y}" r="3.5" fill="${primaryColor}"/>` : ''}
-            ${isClickableStep ? `<text x="${s.x}" y="${s.y + 4}" text-anchor="middle" font-size="11" font-weight="900" fill="#14532d">${moveOpt.isGoal ? '🏁' : (moveOpt.isBacktrack ? '↩' : '➔')}</text>` : ''}
-          ` : ''}
-          <text x="${lblX}" y="${lblY}" text-anchor="${anchor}" font-size="${s.interchange || isGoal || isStar || isClickableStep ? 11.5 : 10}" font-weight="${s.interchange || isGoal || isStar || isClickableStep ? 900 : 800}" fill="#0b2545">${esc(s.zh)}</text>
-          <text x="${lblX}" y="${subY}" text-anchor="${anchor}" font-size="7.5" font-weight="700" fill="#475569">${esc(s.en)}</text>
+          ${nodeShape}
+          <text x="${lblX}" y="${lblY}" text-anchor="${anchor}" font-size="${s.interchange || isGoal || isStar ? 11.5 : 10}" font-weight="${s.interchange || isGoal || isStar ? 900 : 800}" fill="#0b2545">${esc(s.zh)}</text>
+          <text x="${lblX}" y="${subY}" text-anchor="${anchor}" font-size="7.6" font-weight="700" fill="#475569">${esc(s.en)}</text>
         </g>
       `;
     }).join('');
 
-    // 4. XL Animated Animal Character Pin Tokens (2.5x larger so kids clearly spot themselves!)
+    // 4. XL Animated Animal Character Pin Tokens — with SMART Anti-Overlap Offset during Step Selection!
     const byStation = {};
     state.players.forEach((p) => {
       byStation[p.stationId] = byStation[p.stationId] || [];
       byStation[p.stationId].push(p);
     });
     const fanOffsets = [[-36, 0], [36, 0], [0, -38], [0, 38]];
-
-    // Draw active player last so they always appear on top
     const ordered = state.players.slice().sort((a, b) => ((a.id === active.id ? 1 : 0) - (b.id === active.id ? 1 : 0)));
 
     const tokensSvg = ordered.map((p) => {
@@ -258,32 +404,110 @@
       const grp = byStation[p.stationId] || [p];
       const slot = grp.indexOf(p);
       const off = grp.length === 1 ? [0, 0] : fanOffsets[slot % fanOffsets.length];
-      const tx = stObj.x + off[0];
-      const ty = stObj.y + off[1];
+      let tx = stObj.x + off[0];
+      let ty = stObj.y + off[1];
       const isActive = p.id === active.id && state.phase !== 'game_over';
       const shortName = p.name.length > 7 ? p.name.slice(0, 7) : p.name;
 
+      // During step selection, smoothly slide the active pin cleanly away from clickable neighbor directions
+      // so the character avatar NEVER covers a single clickable station dot!
+      let tetherSvg = '';
+      let pinScale = 1;
+      let tokenOpacity = 1;
+      if (isStepPhase) {
+        if (isActive && moveOptions.length) {
+          let sumDx = 0, sumDy = 0;
+          moveOptions.forEach((o) => {
+            const dx = o.station.x - stObj.x;
+            const dy = o.station.y - stObj.y;
+            const d = Math.hypot(dx, dy) || 1;
+            sumDx += dx / d;
+            sumDy += dy / d;
+          });
+          // Lean cleanly away from neighbors (or gently to open upper-left if neighbors are balanced)
+          let awayX = -sumDx;
+          let awayY = -sumDy;
+          const awayLen = Math.hypot(awayX, awayY);
+          if (awayLen < 0.25) {
+            awayX = -0.82;
+            awayY = -0.57;
+          } else {
+            awayX /= awayLen;
+            awayY /= awayLen;
+          }
+          const shiftX = Math.round(awayX * 48);
+          const shiftY = Math.round(awayY * 42);
+          tetherSvg = `
+            <line x1="${stObj.x}" y1="${stObj.y}" x2="${tx + shiftX}" y2="${ty + shiftY}"
+                  stroke="${theme.color}" stroke-width="3.5" stroke-dasharray="5 4" stroke-linecap="round"/>
+            <circle cx="${stObj.x}" cy="${stObj.y}" r="8" fill="${theme.color}" stroke="#ffffff" stroke-width="2.5"/>
+          `;
+          tx += shiftX;
+          ty += shiftY;
+          pinScale = 0.84;
+        } else if (!isActive) {
+          // Slightly soften inactive players during step selection so clickable targets pop effortlessly
+          tokenOpacity = moveOptById[p.stationId] ? 0.35 : 0.78;
+          pinScale = 0.88;
+        }
+      }
+
       return `
-        <g class="train-token-g ${isActive ? 'is-active-token' : ''}" transform="translate(${tx}, ${ty})" style="pointer-events:none;">
-          ${isActive ? `
-            <circle cx="0" cy="0" r="52" fill="${theme.color}" opacity="0.16" class="radar-ring-outer"/>
-            <circle cx="0" cy="0" r="36" fill="${theme.color}" opacity="0.28" class="radar-ring-inner"/>
+        ${tetherSvg}
+        <g class="train-token-g ${isActive ? 'is-active-token' : ''}" transform="translate(${tx}, ${ty})" opacity="${tokenOpacity}" style="pointer-events:none;">
+          ${isActive && !isStepPhase ? `
+            <circle cx="0" cy="0" r="48" fill="${theme.color}" opacity="0.16" class="radar-ring-outer"/>
+            <circle cx="0" cy="0" r="34" fill="${theme.color}" opacity="0.28" class="radar-ring-inner"/>
           ` : ''}
-          <g class="${isActive ? 'active-token-bounce' : ''}" filter="url(#tokenShadow)">
-            ${isActive ? `
-              <rect x="-48" y="-106" width="96" height="26" rx="13" fill="#facc15" stroke="#0b2545" stroke-width="2.5"/>
-              <text x="0" y="-88.5" text-anchor="middle" font-size="13" font-weight="900" fill="#0b2545">▼ ${ui.lang === 'en' ? 'YOU!' : '我喺度!'}</text>
+          <g class="${isActive && !isStepPhase ? 'active-token-bounce' : ''}" transform="scale(${pinScale})" filter="url(#tokenShadow)">
+            ${isActive && !isStepPhase ? `
+              <rect x="-44" y="-96" width="88" height="24" rx="12" fill="#facc15" stroke="#0b2545" stroke-width="2.5"/>
+              <text x="0" y="-80" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0b2545">▼ ${ui.lang === 'en' ? 'YOU!' : '我喺度!'}</text>
             ` : ''}
-            <path d="M 0 -2 L -16 -28 A 30 30 0 1 1 16 -28 Z"
-                  fill="${theme.color}" stroke="#ffffff" stroke-width="4.5" stroke-linejoin="round"/>
-            <circle cx="0" cy="-48" r="24" fill="#ffffff" opacity="0.96"/>
-            <text x="0" y="-37" text-anchor="middle" font-size="33">${theme.charEmoji}</text>
-            <rect x="-40" y="-14" width="80" height="22" rx="11" fill="#0b2545" stroke="#ffffff" stroke-width="2.2"/>
-            <text x="0" y="1" text-anchor="middle" font-size="11.5" font-weight="900" fill="#ffffff">${esc(shortName)}</text>
+            <path d="M 0 -2 L -15 -26 A 27 27 0 1 1 15 -26 Z"
+                  fill="${theme.color}" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round"/>
+            <circle cx="0" cy="-44" r="21.5" fill="#ffffff" opacity="0.96"/>
+            <text x="0" y="-34" text-anchor="middle" font-size="29">${theme.charEmoji}</text>
+            <rect x="-38" y="-13" width="76" height="20" rx="10" fill="#0b2545" stroke="#ffffff" stroke-width="2"/>
+            <text x="0" y="0.5" text-anchor="middle" font-size="10.8" font-weight="900" fill="#ffffff">${esc(shortName)}</text>
           </g>
         </g>
       `;
     }).join('');
+
+    // 5. DEDICATED TOP LAYER: Clickable Route Step Targets (ALWAYS above character pins, 100% unobstructed!)
+    const stepTargetsSvg = isStepPhase ? moveOptions.map((o) => {
+      const s = o.station;
+      const fillBg = o.isGoal ? '#fecaca' : (o.hasStar ? '#fef08a' : '#bbf7d0');
+      const ringCol = o.isGoal ? '#dc2626' : (o.hasStar ? '#ca8a04' : '#16a34a');
+      const badgeIcon = o.isGoal ? '🏁' : (o.hasStar ? '⭐' : (o.isTransfer ? '🔀' : (o.isBacktrack ? '↩' : '➔')));
+      return `
+        <g class="station-node is-step-target" data-step-to="${s.id}" filter="url(#stepGlow)">
+          <circle cx="${s.x}" cy="${s.y}" r="26" fill="${ringCol}" opacity="0.24" class="star-pulse-ring"/>
+          <circle cx="${s.x}" cy="${s.y}" r="18" fill="${fillBg}" stroke="#ffffff" stroke-width="4.5"/>
+          <circle cx="${s.x}" cy="${s.y}" r="16" fill="${fillBg}" stroke="${ringCol}" stroke-width="3.2"/>
+          <text x="${s.x}" y="${s.y + 5.5}" text-anchor="middle" font-size="14" font-weight="900" fill="#0b2545">${badgeIcon}</text>
+        </g>
+      `;
+    }).join('') : '';
+
+    // Smooth Curved Hong Kong Landmasses (matching official HK MTR System Map)
+    const shenzhenPath = buildRoundedClosedPath([[215, 54], [545, 54], [562, 134], [462, 198], [346, 184], [254, 130]], 26);
+    const ntKowloonPath = buildRoundedClosedPath([
+      [92, 114], [268, 114], [372, 190], [520, 190], [602, 118], [842, 118],
+      [918, 214], [974, 128], [1382, 128], [1382, 282], [1224, 316], [1224, 388],
+      [1398, 388], [1398, 692], [1168, 692], [1096, 616], [1062, 558], [1088, 482],
+      [1018, 532], [958, 642], [858, 678], [688, 682], [558, 632], [498, 498],
+      [438, 448], [194, 448], [138, 366], [92, 366]
+    ], 34);
+    const lantauPath = buildRoundedClosedPath([
+      [114, 558], [234, 464], [378, 444], [426, 494], [430, 622], [304, 688], [178, 694], [114, 632]
+    ], 34);
+    const hkIslandPath = buildRoundedClosedPath([
+      [306, 714], [440, 694], [700, 690], [1020, 694], [1256, 694], [1386, 774],
+      [1386, 882], [1248, 888], [1110, 842], [960, 884], [664, 888], [446, 886],
+      [446, 814], [306, 784]
+    ], 34);
 
     const starNames = (state.starStationIds || [])
       .map((id) => (M.STATION_BY_ID[id] ? M.STATION_BY_ID[id].zh : ''))
@@ -294,13 +518,24 @@
     return `
       <svg viewBox="0 0 1440 900" class="mtr-board-svg ${ui.mapZoomed ? 'is-zoomed' : ''}" role="img" aria-label="Complete 98-Station Hong Kong MTR System Map">
         <defs>
+          <linearGradient id="oceanGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#c6e7fa"/>
+            <stop offset="50%" stop-color="#b4def6"/>
+            <stop offset="100%" stop-color="#a8d8f4"/>
+          </linearGradient>
           <filter id="tokenShadow" x="-40%" y="-40%" width="180%" height="180%">
-            <feDropShadow dx="0" dy="5" stdDeviation="4.5" flood-color="#0b2545" flood-opacity="0.36"/>
+            <feDropShadow dx="0" dy="5" stdDeviation="4.5" flood-color="#0b2545" flood-opacity="0.34"/>
+          </filter>
+          <filter id="stepGlow" x="-40%" y="-40%" width="180%" height="180%">
+            <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#15803d" flood-opacity="0.45"/>
+          </filter>
+          <filter id="landShadow" x="-5%" y="-5%" width="110%" height="110%">
+            <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0369a1" flood-opacity="0.12"/>
           </filter>
         </defs>
 
         <!-- Ocean Background -->
-        <rect x="0" y="0" width="1440" height="900" fill="#bfe3f7"/>
+        <rect x="0" y="0" width="1440" height="900" fill="url(#oceanGrad)"/>
 
         <!-- Official HK MTR Navy Header -->
         <rect x="0" y="0" width="1440" height="54" fill="#0b2545"/>
@@ -309,22 +544,15 @@
         <rect x="760" y="9" width="656" height="36" rx="18" fill="#163a66" stroke="#facc15" stroke-width="2.2"/>
         <text x="1088" y="33" text-anchor="middle" font-size="15.5" font-weight="900" fill="#facc15">${esc(headerStatus)}</text>
 
-        <!-- Hong Kong Geography Silhouette (Matching Official HK MTR Map) -->
-        <!-- Shenzhen / Mainland -->
-        <path d="M 220 54 L 540 54 L 560 132 L 460 198 L 350 182 L 260 132 Z" fill="#e2e8f0"/>
+        <!-- Smooth Curved Hong Kong Landmasses -->
+        <path d="${shenzhenPath}" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2"/>
         <text x="348" y="114" text-anchor="middle" font-size="18" font-weight="800" fill="#94a3b8">深圳 Shenzhen</text>
 
-        <!-- New Territories & Kowloon -->
-        <path d="M 96 116 L 265 116 L 370 190 L 520 190 L 600 120 L 840 120 L 920 220 L 970 130 L 1380 130 L 1380 280 L 1220 315 L 1220 390 L 1396 390 L 1396 690 L 1170 690 L 1100 620 L 1060 560 L 1090 480 L 1020 530 L 960 640 L 860 676 L 690 680 L 560 632 L 500 500 L 440 448 L 195 448 L 140 365 L 96 365 Z"
-              fill="#ffffff" stroke="#a6d4ee" stroke-width="2.5"/>
-
-        <!-- Lantau Island -->
-        <path d="M 118 560 L 235 466 L 378 446 L 424 494 L 428 622 L 304 686 L 180 694 L 118 632 Z"
-              fill="#ffffff" stroke="#a6d4ee" stroke-width="2.5"/>
-
-        <!-- Hong Kong Island -->
-        <path d="M 310 714 L 440 696 L 700 692 L 1020 696 L 1254 696 L 1384 776 L 1384 882 L 1248 886 L 1110 842 L 960 882 L 664 886 L 566 886 L 448 886 L 448 814 L 310 784 Z"
-              fill="#ffffff" stroke="#a6d4ee" stroke-width="2.5"/>
+        <g filter="url(#landShadow)">
+          <path d="${ntKowloonPath}" fill="#ffffff" stroke="#93c5fd" stroke-width="3"/>
+          <path d="${lantauPath}" fill="#ffffff" stroke="#93c5fd" stroke-width="3"/>
+          <path d="${hkIslandPath}" fill="#ffffff" stroke="#93c5fd" stroke-width="3"/>
+        </g>
 
         <!-- Subtle Region Labels -->
         <text x="660" y="294" text-anchor="middle" font-size="22" font-weight="800" fill="#cbd5e1">新界 New Territories</text>
@@ -332,21 +560,22 @@
         <text x="960" y="828" text-anchor="middle" font-size="21" font-weight="800" fill="#cbd5e1">港島 Hong Kong Island</text>
         <text x="190" y="664" text-anchor="middle" font-size="18" font-weight="800" fill="#94a3b8">大嶼山 Lantau</text>
 
-        <!-- Light Rail & High Speed Rail Decorative Accents -->
-        <path d="M 118 168 L 158 168 L 158 324 L 118 324 Z M 118 250 L 158 250"
-              fill="none" stroke="#d4a017" stroke-width="3.5" opacity="0.75"/>
-        <path d="M 390 54 L 390 250 Q 390 274 416 274 L 584 274 Q 610 274 610 300 L 610 622"
-              fill="none" stroke="#94a3b8" stroke-width="5" opacity="0.45"/>
+        <!-- Light Rail & High Speed Rail Decorative Accents (Rounded) -->
+        <rect x="116" y="168" width="42" height="156" rx="14" fill="none" stroke="#d4a017" stroke-width="3.5" opacity="0.72"/>
+        <line x1="116" y1="250" x2="158" y2="250" stroke="#d4a017" stroke-width="3.5" opacity="0.72"/>
+        <path d="M 390 54 L 390 248 Q 390 274 416 274 L 584 274 Q 610 274 610 300 L 610 622"
+              fill="none" stroke="#94a3b8" stroke-width="5" stroke-linecap="round" opacity="0.42"/>
 
-        <!-- All 10 Official HK MTR Lines -->
-        ${tracksSvg}
+        <!-- Smooth Rounded 10 Official HK MTR Lines (White Casings + Colored Rails) -->
+        ${trackCasings.join('')}
+        ${trackStrokes.join('')}
 
         <!-- Active Turn Trail -->
         ${trailSvg}
 
         <!-- Official HK MTR Line Legend (Bottom-Left) -->
         <g transform="translate(22, 734)">
-          <rect x="0" y="0" width="268" height="148" rx="14" fill="rgba(255,255,255,0.94)" stroke="#94a3b8" stroke-width="1.8"/>
+          <rect x="0" y="0" width="268" height="148" rx="16" fill="rgba(255,255,255,0.95)" stroke="#94a3b8" stroke-width="1.8"/>
           <text x="12" y="22" font-size="12" font-weight="900" fill="#0b2545">🗺️ 港鐵路綫圖例 MTR Lines</text>
           <g font-size="10.5" font-weight="800" fill="#334155">
             <rect x="12" y="34" width="16" height="6" rx="3" fill="#E2231A"/><text x="34" y="41">荃灣綫 TWL</text>
@@ -366,8 +595,11 @@
         <!-- All 98 Real Stations -->
         ${stationsSvg}
 
-        <!-- XL Animated Character Pins -->
+        <!-- XL Animated Character Pins (Smart-offset during step picking) -->
         ${tokensSvg}
+
+        <!-- TOP LAYER: Unobstructed Clickable Next-Station Step Buttons -->
+        <g id="layer-step-targets">${stepTargetsSvg}</g>
       </svg>
     `;
   }
