@@ -399,11 +399,16 @@
         }
       }
 
+      const useLine = edge.lines.includes(player.currentMtrLine) ? player.currentMtrLine : edge.lines[0];
+      const dep = M.getDepartureVector ? M.getDepartureVector(curId, edge.to, useLine) : { angle: 0 };
       return {
         stationId: edge.to,
         station: st,
         lineIds: edge.lines,
-        primaryLine: M.OFFICIAL_LINES[edge.lines[0]] || M.OFFICIAL_LINES.twl,
+        lineId: useLine,
+        angle: dep.angle,
+        arrow: M.arrowForAngle ? M.arrowForAngle(dep.angle) : '➔',
+        primaryLine: M.OFFICIAL_LINES[useLine] || M.OFFICIAL_LINES.twl,
         isBacktrack,
         isTransfer,
         isGoal,

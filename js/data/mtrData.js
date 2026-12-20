@@ -41,118 +41,118 @@
   // Complete 98 Real Hong Kong MTR Stations positioned cleanly on official MTR layout (1440x900)
   M.STATIONS = [
     // === Tsuen Wan Line (West -> Nathan Rd -> Cross Harbour) ===
-    st('tsw', '荃灣',     'Tsuen Wan',       234, 412, ['twl'], 'top'),
-    st('twh', '大窩口',   'Tai Wo Hau',      292, 412, ['twl'], 'top'),
-    st('kwh', '葵興',     'Kwai Hing',       350, 412, ['twl'], 'top'),
-    st('kwf', '葵芳',     'Kwai Fong',       408, 412, ['twl'], 'top'),
-    st('lak', '荔景',     'Lai King',        468, 412, ['twl', 'tcl'], 'top'),
-    st('mef', '美孚',     'Mei Foo',         534, 412, ['twl', 'tml'], 'top'),
-    st('lck', '荔枝角',   'Lai Chi Kok',     594, 412, ['twl'], 'bottom'),
-    st('csw', '長沙灣',   'Cheung Sha Wan',  652, 412, ['twl'], 'top'),
-    st('ssp', '深水埗',   'Sham Shui Po',    710, 412, ['twl'], 'top'),
-    st('pre', '太子',     'Prince Edward',   742, 456, ['twl', 'ktl'], 'left'),
-    st('mok', '旺角',     'Mong Kok',        742, 502, ['twl', 'ktl'], 'left'),
-    st('ymt', '油麻地',   'Yau Ma Tei',      742, 548, ['twl', 'ktl'], 'left'),
-    st('jor', '佐敦',     'Jordan',          742, 594, ['twl'], 'left'),
-    st('tst', '尖沙咀',   'Tsim Sha Tsui',   742, 636, ['twl'], 'left'),
+    st('tsw', '荃灣', 'Tsuen Wan', 228, 373, ['twl'], 'top'),
+    st('twh', '大窩口', 'Tai Wo Hau', 299, 373, ['twl'], 'top'),
+    st('kwh', '葵興', 'Kwai Hing', 360, 373, ['twl'], 'top'),
+    st('kwf', '葵芳', 'Kwai Fong', 421, 373, ['twl'], 'top'),
+    st('lak', '荔景', 'Lai King', 477, 374, ['twl', 'tcl'], 'top'),
+    st('mef', '美孚', 'Mei Foo', 533, 374, ['twl', 'tml'], 'tr'),
+    st('lck', '荔枝角', 'Lai Chi Kok', 588, 373, ['twl'], 'bottom'),
+    st('csw', '長沙灣', 'Cheung Sha Wan', 648, 373, ['twl'], 'top'),
+    st('ssp', '深水埗', 'Sham Shui Po', 707, 373, ['twl'], 'top'),
+    st('pre', '太子', 'Prince Edward', 747, 412, ['twl', 'ktl'], 'left'),
+    st('mok', '旺角', 'Mong Kok', 747, 454, ['twl', 'ktl'], 'left'),
+    st('ymt', '油麻地', 'Yau Ma Tei', 747, 495, ['twl', 'ktl'], 'left'),
+    st('jor', '佐敦', 'Jordan', 743, 541, ['twl'], 'left'),
+    st('tst', '尖沙咀', 'Tsim Sha Tsui', 743, 587, ['twl'], 'left'),
 
     // === Kwun Tong Line (remaining stations) ===
-    st('wha', '黃埔',     'Whampoa',         958, 608, ['ktl'], 'right'),
-    st('hom', '何文田',   'Ho Man Tin',      904, 584, ['ktl', 'tml'], 'bottom'),
-    st('skm', '石硤尾',   'Shek Kip Mei',    778, 412, ['ktl'], 'bottom'),
-    st('kot', '九龍塘',   'Kowloon Tong',    856, 412, ['ktl', 'erl'], 'tl'),
-    st('lof', '樂富',     'Lok Fu',          918, 412, ['ktl'], 'top'),
-    st('wts', '黃大仙',   'Wong Tai Sin',    976, 412, ['ktl'], 'top'),
-    st('dih', '鑽石山',   'Diamond Hill',   1036, 412, ['ktl', 'tml'], 'top'),
-    st('chh', '彩虹',     'Choi Hung',      1096, 412, ['ktl'], 'top'),
-    st('kob', '九龍灣',   'Kowloon Bay',    1152, 444, ['ktl'], 'right'),
-    st('ntk', '牛頭角',   'Ngau Tau Kok',   1152, 488, ['ktl'], 'right'),
-    st('kwt', '觀塘',     'Kwun Tong',      1152, 532, ['ktl'], 'right'),
-    st('lat', '藍田',     'Lam Tin',        1152, 574, ['ktl'], 'right'),
-    st('yat', '油塘',     'Yau Tong',       1190, 608, ['ktl', 'tko'], 'bottom'),
-    st('tik', '調景嶺',   'Tiu Keng Leng',  1250, 608, ['ktl', 'tko'], 'bottom'),
+    st('wha', '黃埔', 'Whampoa', 958, 556, ['ktl'], 'right'),
+    st('hom', '何文田', 'Ho Man Tin', 900, 534, ['ktl', 'tml'], 'top'),
+    st('skm', '石硤尾', 'Shek Kip Mei', 785, 373, ['ktl'], 'bottom'),
+    st('kot', '九龍塘', 'Kowloon Tong', 869, 373, ['ktl', 'erl'], 'tl'),
+    st('lof', '樂富', 'Lok Fu', 913, 373, ['ktl'], 'top'),
+    st('wts', '黃大仙', 'Wong Tai Sin', 960, 373, ['ktl'], 'top'),
+    st('dih', '鑽石山', 'Diamond Hill', 1056, 374, ['ktl', 'tml'], 'tl'),
+    st('chh', '彩虹', 'Choi Hung', 1102, 373, ['ktl'], 'top'),
+    st('kob', '九龍灣', 'Kowloon Bay', 1155, 390, ['ktl'], 'right'),
+    st('ntk', '牛頭角', 'Ngau Tau Kok', 1155, 425, ['ktl'], 'right'),
+    st('kwt', '觀塘', 'Kwun Tong', 1155, 466, ['ktl'], 'right'),
+    st('lat', '藍田', 'Lam Tin', 1155, 507, ['ktl'], 'right'),
+    st('yat', '油塘', 'Yau Tong', 1189, 551, ['ktl', 'tko'], 'bottom'),
+    st('tik', '調景嶺', 'Tiu Keng Leng', 1248, 551, ['ktl', 'tko'], 'bottom'),
 
     // === Tseung Kwan O Line (remaining stations) ===
-    st('tko', '將軍澳',   'Tseung Kwan O',  1310, 608, ['tko'], 'top'),
-    st('hah', '坑口',     'Hang Hau',       1346, 540, ['tko'], 'left'),
-    st('poa', '寶琳',     'Po Lam',         1346, 476, ['tko'], 'left'),
-    st('lhp', '康城',     'LOHAS Park',     1350, 666, ['tko'], 'left'),
+    st('tko', '將軍澳', 'Tseung Kwan O', 1307, 555, ['tko'], 'top'),
+    st('hah', '坑口', 'Hang Hau', 1341, 477, ['tko'], 'left'),
+    st('poa', '寶琳', 'Po Lam', 1341, 420, ['tko'], 'left'),
+    st('lhp', '康城', 'LOHAS Park', 1341, 606, ['tko'], 'left'),
 
     // === Island Line (West -> East) ===
-    st('ket', '堅尼地城', 'Kennedy Town',    348, 748, ['isl'], 'bottom'),
-    st('hku', '香港大學', 'HKU',             416, 748, ['isl'], 'bottom'),
-    st('syp', '西營盤',   'Sai Ying Pun',    484, 748, ['isl'], 'bottom'),
-    st('shw', '上環',     'Sheung Wan',      554, 748, ['isl'], 'bottom'),
-    st('cen', '中環',     'Central',         624, 748, ['isl', 'twl'], 'bottom'),
-    st('adm', '金鐘',     'Admiralty',       704, 748, ['isl', 'twl', 'erl', 'sil'], 'bottom'),
-    st('wac', '灣仔',     'Wan Chai',        778, 748, ['isl'], 'bottom'),
-    st('cab', '銅鑼灣',   'Causeway Bay',    844, 748, ['isl'], 'bottom'),
-    st('tih', '天后',     'Tin Hau',         906, 748, ['isl'], 'bottom'),
-    st('foh', '炮台山',   'Fortress Hill',   968, 748, ['isl'], 'bottom'),
-    st('nop', '北角',     'North Point',    1034, 748, ['isl', 'tko'], 'bottom'),
-    st('qub', '鰂魚涌',   'Quarry Bay',     1104, 748, ['isl', 'tko'], 'bottom'),
-    st('tak', '太古',     'Tai Koo',        1172, 748, ['isl'], 'bottom'),
-    st('swh', '西灣河',   'Sai Wan Ho',     1238, 748, ['isl'], 'top'),
-    st('skw', '筲箕灣',   'Shau Kei Wan',   1292, 774, ['isl'], 'left'),
-    st('hfc', '杏花邨',   'Heng Fa Chuen',  1334, 816, ['isl'], 'left'),
-    st('chw', '柴灣',     'Chai Wan',       1334, 864, ['isl'], 'left'),
+    st('ket', '堅尼地城', 'Kennedy Town', 355, 696, ['isl'], 'bottom'),
+    st('hku', '香港大學', 'HKU', 425, 696, ['isl'], 'bottom'),
+    st('syp', '西營盤', 'Sai Ying Pun', 493, 696, ['isl'], 'bottom'),
+    st('shw', '上環', 'Sheung Wan', 563, 696, ['isl'], 'bottom'),
+    st('cen', '中環', 'Central', 631, 696, ['isl', 'twl'], 'bottom'),
+    st('adm', '金鐘', 'Admiralty', 700, 696, ['isl', 'twl', 'erl', 'sil'], 'bottom'),
+    st('wac', '灣仔', 'Wan Chai', 767, 696, ['isl'], 'bottom'),
+    st('cab', '銅鑼灣', 'Causeway Bay', 837, 696, ['isl'], 'bottom'),
+    st('tih', '天后', 'Tin Hau', 906, 696, ['isl'], 'bottom'),
+    st('foh', '炮台山', 'Fortress Hill', 973, 696, ['isl'], 'bottom'),
+    st('nop', '北角', 'North Point', 1043, 696, ['isl', 'tko'], 'bottom'),
+    st('qub', '鰂魚涌', 'Quarry Bay', 1111, 696, ['isl', 'tko'], 'bottom'),
+    st('tak', '太古', 'Tai Koo', 1179, 696, ['isl'], 'bottom'),
+    st('swh', '西灣河', 'Sai Wan Ho', 1248, 696, ['isl'], 'bottom'),
+    st('skw', '筲箕灣', 'Shau Kei Wan', 1312, 745, ['isl'], 'left'),
+    st('hfc', '杏花邨', 'Heng Fa Chuen', 1341, 806, ['isl'], 'left'),
+    st('chw', '柴灣', 'Chai Wan', 1341, 865, ['isl'], 'left'),
 
     // === South Island Line (remaining stations) ===
-    st('ocp', '海洋公園', 'Ocean Park',      744, 808, ['sil'], 'right'),
-    st('wch', '黃竹坑',   'Wong Chuk Hang',  672, 848, ['sil'], 'bottom'),
-    st('let', '利東',     'Lei Tung',        574, 868, ['sil'], 'bottom'),
-    st('soh', '海怡半島', 'South Horizons',  492, 868, ['sil'], 'bottom'),
+    st('ocp', '海洋公園', 'Ocean Park', 743, 768, ['sil'], 'right'),
+    st('wch', '黃竹坑', 'Wong Chuk Hang', 660, 805, ['sil'], 'bottom'),
+    st('let', '利東', 'Lei Tung', 556, 848, ['sil'], 'bottom'),
+    st('soh', '海怡半島', 'South Horizons', 466, 848, ['sil'], 'bottom'),
 
     // === Tuen Ma Line (West & Kowloon & Ma On Shan — remaining stations) ===
-    st('tum', '屯門',     'Tuen Mun',        158, 324, ['tml'], 'right'),
-    st('sih', '兆康',     'Siu Hong',        158, 250, ['tml'], 'left'),
-    st('tis', '天水圍',   'Tin Shui Wai',    182, 168, ['tml'], 'top'),
-    st('lop', '朗屏',     'Long Ping',       206, 212, ['tml'], 'right'),
-    st('yul', '元朗',     'Yuen Long',       206, 260, ['tml'], 'right'),
-    st('ksr', '錦上路',   'Kam Sheung Rd',   206, 308, ['tml'], 'right'),
-    st('tww', '荃灣西',   'Tsuen Wan West',  236, 356, ['tml'], 'right'),
-    st('nac', '南昌',     'Nam Cheong',      534, 488, ['tml', 'tcl'], 'right'),
-    st('aus', '柯士甸',   'Austin',          660, 622, ['tml'], 'left'),
-    st('ets', '尖東',     'East TST',        768, 666, ['tml'], 'bottom'),
-    st('huh', '紅磡',     'Hung Hom',        856, 636, ['tml', 'erl'], 'right'),
-    st('tkw', '土瓜灣',   'To Kwa Wan',      988, 558, ['tml'], 'right'),
-    st('suw', '宋皇臺',   'Sung Wong Toi',  1036, 514, ['tml'], 'right'),
-    st('kat', '啟德',     'Kai Tak',        1036, 466, ['tml'], 'right'),
-    st('hik', '顯徑',     'Hin Keng',        952, 356, ['tml'], 'bottom'),
-    st('taw', '大圍',     'Tai Wai',         856, 342, ['tml', 'erl'], 'left'),
-    st('ckt', '車公廟',   'Che Kung Temple', 964, 294, ['tml'], 'right'),
-    st('stw', '沙田圍',   'Sha Tin Wai',     964, 244, ['tml'], 'right'),
-    st('cio', '第一城',   'City One',        994, 186, ['tml'], 'top'),
-    st('shm', '石門',     'Shek Mun',       1054, 186, ['tml'], 'top'),
-    st('tsh', '大水坑',   'Tai Shui Hang',  1116, 186, ['tml'], 'top'),
-    st('heo', '恆安',     'Heng On',        1180, 186, ['tml'], 'top'),
-    st('mos', '馬鞍山',   'Ma On Shan',     1246, 186, ['tml'], 'top'),
-    st('wks', '烏溪沙',   'Wu Kai Sha',     1318, 186, ['tml'], 'top'),
+    st('tum', '屯門', 'Tuen Mun', 155, 283, ['tml'], 'right'),
+    st('sih', '兆康', 'Siu Hong', 155, 214, ['tml'], 'left'),
+    st('tis', '天水圍', 'Tin Shui Wai', 180, 126, ['tml'], 'top'),
+    st('lop', '朗屏', 'Long Ping', 204, 171, ['tml'], 'right'),
+    st('yul', '元朗', 'Yuen Long', 204, 214, ['tml'], 'right'),
+    st('ksr', '錦上路', 'Kam Sheung Rd', 204, 263, ['tml'], 'right'),
+    st('tww', '荃灣西', 'Tsuen Wan West', 228, 320, ['tml'], 'top'),
+    st('nac', '南昌', 'Nam Cheong', 531, 432, ['tml', 'tcl'], 'right'),
+    st('aus', '柯士甸', 'Austin', 664, 577, ['tml'], 'left'),
+    st('ets', '尖東', 'East TST', 768, 612, ['tml'], 'bottom'),
+    st('huh', '紅磡', 'Hung Hom', 837, 592, ['tml', 'erl'], 'right'),
+    st('tkw', '土瓜灣', 'To Kwa Wan', 992, 511, ['tml'], 'right'),
+    st('suw', '宋皇臺', 'Sung Wong Toi', 1030, 474, ['tml'], 'right'),
+    st('kat', '啟德', 'Kai Tak', 1056, 421, ['tml'], 'right'),
+    st('hik', '顯徑', 'Hin Keng', 950, 325, ['tml'], 'top'),
+    st('taw', '大圍', 'Tai Wai', 869, 302, ['tml', 'erl'], 'left'),
+    st('ckt', '車公廟', 'Che Kung Temple', 972, 252, ['tml'], 'right'),
+    st('stw', '沙田圍', 'Sha Tin Wai', 972, 202, ['tml'], 'right'),
+    st('cio', '第一城', 'City One', 1008, 133, ['tml'], 'bottom'),
+    st('shm', '石門', 'Shek Mun', 1074, 133, ['tml'], 'bottom'),
+    st('tsh', '大水坑', 'Tai Shui Hang', 1140, 133, ['tml'], 'bottom'),
+    st('heo', '恆安', 'Heng On', 1206, 133, ['tml'], 'bottom'),
+    st('mos', '馬鞍山', 'Ma On Shan', 1272, 133, ['tml'], 'bottom'),
+    st('wks', '烏溪沙', 'Wu Kai Sha', 1337, 133, ['tml'], 'bottom'),
 
     // === East Rail Line (remaining stations) ===
-    st('low', '羅湖',     'Lo Wu',           504, 182, ['erl'], 'top'),
-    st('lmc', '落馬洲',   'Lok Ma Chau',     468, 218, ['erl'], 'bottom'),
-    st('shs', '上水',     'Sheung Shui',     570, 182, ['erl'], 'top'),
-    st('fan', '粉嶺',     'Fanling',         634, 182, ['erl'], 'top'),
-    st('two', '太和',     'Tai Wo',          694, 182, ['erl'], 'top'),
-    st('tap', '大埔墟',   'Tai Po Market',   756, 182, ['erl'], 'top'),
-    st('uni', '大學',     'University',      826, 182, ['erl'], 'top'),
-    st('fot', '火炭',     'Fo Tan',          856, 236, ['erl'], 'left'),
-    st('rac', '馬場',     'Racecourse',      892, 236, ['erl'], 'right'),
-    st('sht', '沙田',     'Sha Tin',         856, 288, ['erl'], 'left'),
-    st('mkk', '旺角東',   'Mong Kok East',   856, 514, ['erl'], 'left'),
-    st('exc', '會展',     'Exhibition Ctr',  764, 706, ['erl'], 'right'),
+    st('low', '羅湖', 'Lo Wu', 511, 133, ['erl'], 'top'),
+    st('lmc', '落馬洲', 'Lok Ma Chau', 468, 157, ['erl'], 'bottom'),
+    st('shs', '上水', 'Sheung Shui', 575, 133, ['erl'], 'top'),
+    st('fan', '粉嶺', 'Fanling', 639, 133, ['erl'], 'bottom'),
+    st('two', '太和', 'Tai Wo', 702, 133, ['erl'], 'bottom'),
+    st('tap', '大埔墟', 'Tai Po Market', 765, 133, ['erl'], 'bottom'),
+    st('uni', '大學', 'University', 839, 133, ['erl'], 'bottom'),
+    st('fot', '火炭', 'Fo Tan', 869, 199, ['erl'], 'left'),
+    st('rac', '馬場', 'Racecourse', 893, 199, ['erl'], 'right'),
+    st('sht', '沙田', 'Sha Tin', 869, 251, ['erl'], 'left'),
+    st('mkk', '旺角東', 'Mong Kok East', 869, 457, ['erl'], 'left'),
+    st('exc', '會展', 'Exhibition Ctr', 767, 667, ['erl'], 'right'),
 
     // === Tung Chung Line, Airport Express & Disneyland Resort Line ===
-    st('hok', '香港',     'Hong Kong',       624, 708, ['tcl', 'ael'], 'right'),
-    st('kow', '九龍',     'Kowloon',         534, 622, ['tcl', 'ael'], 'left'),
-    st('oly', '奧運',     'Olympic',         534, 554, ['tcl'], 'right'),
-    st('tsy', '青衣',     'Tsing Yi',        408, 468, ['tcl', 'ael'], 'right'),
-    st('sun', '欣澳',     'Sunny Bay',       346, 526, ['tcl', 'drl'], 'left'),
-    st('tuc', '東涌',     'Tung Chung',      256, 614, ['tcl'], 'bottom'),
-    st('dis', '迪士尼',   'Disneyland',      382, 588, ['drl'], 'bottom'),
-    st('air', '機場',     'Airport',         222, 562, ['ael'], 'left'),
-    st('awe', '博覽館',   'AsiaWorld-Expo',  258, 502, ['ael'], 'left')
+    st('hok', '香港', 'Hong Kong', 631, 670, ['tcl', 'ael'], 'right'),
+    st('kow', '九龍', 'Kowloon', 524, 577, ['tcl', 'ael'], 'left'),
+    st('oly', '奧運', 'Olympic', 527, 513, ['tcl'], 'right'),
+    st('tsy', '青衣', 'Tsing Yi', 403, 423, ['tcl', 'ael'], 'left'),
+    st('sun', '欣澳', 'Sunny Bay', 342, 495, ['tcl', 'drl'], 'bottom'),
+    st('tuc', '東涌', 'Tung Chung', 252, 580, ['tcl'], 'bottom'),
+    st('dis', '迪士尼', 'Disneyland', 384, 544, ['drl'], 'bottom'),
+    st('air', '機場', 'Airport', 225, 535, ['ael'], 'left'),
+    st('awe', '博覽館', 'AsiaWorld-Expo', 261, 482, ['ael'], 'top')
   ];
 
   M.STATION_BY_ID = {};
@@ -166,7 +166,7 @@
     { line: 'tml', seq: ['tum','sih','tis','lop','yul','ksr','tww','mef','nac','aus','ets','huh','hom','tkw','suw','kat','dih','hik','taw','ckt','stw','cio','shm','tsh','heo','mos','wks'] },
     { line: 'erl', seq: ['low','shs','fan','two','tap','uni','fot','sht','taw','kot','mkk','huh','exc','adm'] },
     { line: 'erl', seq: ['lmc','shs'] },
-    { line: 'erl', seq: ['uni','rac','sht'] },
+    { line: 'erl', seq: ['uni','rac','sht'], dashed: true },
     { line: 'tko', seq: ['nop','qub','yat','tik','tko','hah','poa'] },
     { line: 'tko', seq: ['tko','lhp'] },
     { line: 'tcl', seq: ['tuc','sun','tsy','lak','nac','oly','kow','hok'] },
@@ -198,6 +198,107 @@
       addEdge(seg.seq[i], seg.seq[i + 1], seg.line);
     }
   });
+
+  // ===== Track geometry traced from the official MTR system map =====
+  // Corner waypoints inserted between consecutive stations (key = line:from>to in sequence order)
+  M.BENDS = {
+    'twl:ssp>pre': [[743, 373]],
+    'twl:tst>adm': [[743, 692]],
+    'ktl:hom>ymt': [[751, 534]],
+    'ktl:pre>skm': [[751, 373]],
+    'ktl:chh>kob': [[1138, 373]],
+    'ktl:lat>yat': [[1155, 547.5]],
+    'tko:qub>yat': [[1161, 692.5], [1161, 554.5]],
+    'tko:tko>hah': [[1341, 555]],
+    'tko:tko>lhp': [[1341, 555]],
+    'isl:swh>skw': [[1282, 696]],
+    'isl:skw>hfc': [[1341, 778]],
+    'sil:adm>ocp': [[743, 707]],
+    'sil:ocp>wch': [[743, 805]],
+    'sil:wch>let': [[628, 805], [586, 848]],
+    'tml:sih>tis': [[155, 126]],
+    'tml:tis>lop': [[204, 126]],
+    'tml:ksr>tww': [[204, 320]],
+    'tml:tww>mef': [[535, 320]],
+    'tml:nac>aus': [[535, 455]],
+    'tml:aus>ets': [[700, 612]],
+    'tml:ets>huh': [[817, 612]],
+    'tml:hom>tkw': [[968, 534]],
+    'tml:suw>kat': [[1056, 448]],
+    'tml:dih>hik': [[1056, 325]],
+    'tml:hik>taw': [[900, 325]],
+    'tml:taw>ckt': [[876, 284], [972, 284]],
+    'tml:stw>cio': [[972, 133]],
+    'erl:lmc>shs': [[553, 157]],
+    'erl:uni>fot': [[869, 133]],
+    'erl:uni>rac': [[869, 133], [893, 160]],
+    'erl:rac>sht': [[893, 228], [869, 245]],
+    'erl:mkk>huh': [[869, 560]],
+    'tcl:lak>nac': [[527, 380]],
+    'tcl:kow>hok': [[527, 673]],
+    'ael:air>tsy': [[234, 556], [268, 556]],
+    'ael:tsy>kow': [[452, 404], [520, 404]],
+    'ael:kow>hok': [[520, 666]]
+  };
+
+  // Parallel-rail offsets at shared stations (so two lines run side by side like the official map)
+  M.LINE_OFFSETS = {
+    twl: { pre: [-4, 0], mok: [-4, 0], ymt: [-4, 0], adm: [0, -4], cen: [0, -4] },
+    ktl: { pre: [4, 0], mok: [4, 0], ymt: [4, 0], yat: [0, -3.5], tik: [0, -3.5] },
+    isl: { adm: [0, 3.5], cen: [0, 3.5], nop: [0, 3.5], qub: [0, 3.5] },
+    tko: { nop: [0, -3.5], qub: [0, -3.5], yat: [0, 3.5], tik: [0, 3.5] },
+    tml: { mef: [2, 0], nac: [4, 0], taw: [7, 0] },
+    tcl: { lak: [0, 6], nac: [-4, 0], tsy: [4.5, 0], kow: [3, 0], hok: [0, 3] },
+    ael: { tsy: [-4.5, 0], kow: [-4, 0], hok: [0, -4] },
+    sil: { adm: [0, 11] }
+  };
+
+  M.getLineOffset = function (lineId, stId) {
+    const t = M.LINE_OFFSETS[lineId];
+    return (t && t[stId]) || [0, 0];
+  };
+
+  // Full drawn track points from station a to station b along a given line (includes corner bends)
+  M.getSegmentPoints = function (lineId, aId, bId) {
+    const a = M.STATION_BY_ID[aId];
+    const b = M.STATION_BY_ID[bId];
+    if (!a || !b) return [];
+    const oa = M.getLineOffset(lineId, aId);
+    const ob = M.getLineOffset(lineId, bId);
+    let mid = M.BENDS[`${lineId}:${aId}>${bId}`];
+    if (!mid) {
+      const rev = M.BENDS[`${lineId}:${bId}>${aId}`];
+      mid = rev ? rev.slice().reverse() : [];
+    }
+    return [[a.x + oa[0], a.y + oa[1]]].concat(mid.map((p) => [p[0], p[1]])).concat([[b.x + ob[0], b.y + ob[1]]]);
+  };
+
+  // Direction a train enters neighbour b when travelling from a along the real track (matches map arrow!)
+  M.getDepartureVector = function (aId, bId, preferLine) {
+    const edge = (M.ADJ[aId] || []).find((e) => e.to === bId);
+    const lineId = edge ? (edge.lines.includes(preferLine) ? preferLine : edge.lines[0]) : preferLine;
+    const pts = M.getSegmentPoints(lineId, aId, bId);
+    if (pts.length < 2) return { dx: 1, dy: 0, angle: 0, lineId };
+    // Pick the final segment arriving at destination (skipping tiny <6px stubs) so button arrows match map arrows 1:1
+    let dx = 0, dy = 0;
+    for (let i = pts.length - 1; i >= 1; i--) {
+      const sdx = pts[i][0] - pts[i - 1][0];
+      const sdy = pts[i][1] - pts[i - 1][1];
+      if (Math.hypot(sdx, sdy) >= 6) { dx = sdx; dy = sdy; break; }
+    }
+    if (dx === 0 && dy === 0) {
+      dx = pts[pts.length - 1][0] - pts[0][0];
+      dy = pts[pts.length - 1][1] - pts[0][1];
+    }
+    return { dx, dy, angle: Math.atan2(dy, dx) * 180 / Math.PI, lineId };
+  };
+
+  // 8-way arrow glyph for a screen angle (y axis points down)
+  M.arrowForAngle = function (angleDeg) {
+    const arrows = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+    const idx = ((Math.round(angleDeg / 45) % 8) + 8) % 8;
+    return arrows[idx];
+  };
 
   // Mark cen/hok and tst/ets as interchanges as well
   ['cen', 'hok', 'tst', 'ets'].forEach((id) => {

@@ -197,61 +197,11 @@
     return d + ' Z';
   }
 
-  // Orthogonal/45° transit-diagram corner bends inserted between real stations for authentic HK MTR elegance
-  const TRANSIT_BEND_CORNERS = {
-    'twl:ssp>pre': [[742, 412]],
-    'twl:tst>adm': [[742, 718], [722, 744]],
-    'ktl:hom>ymt': [[750, 584]],
-    'ktl:pre>skm': [[750, 412]],
-    'ktl:chh>kob': [[1152, 412]],
-    'ktl:lat>yat': [[1152, 608]],
-    'tko:qub>yat': [[1170, 744], [1190, 720]],
-    'tko:tko>hah': [[1346, 608]],
-    'tko:tko>lhp': [[1350, 622]],
-    'isl:swh>skw': [[1278, 748]],
-    'isl:skw>hfc': [[1334, 796]],
-    'sil:adm>ocp': [[744, 766]],
-    'sil:ocp>wch': [[744, 848]],
-    'sil:wch>let': [[620, 868]],
-    'tml:sih>tis': [[158, 168]],
-    'tml:tis>lop': [[206, 168]],
-    'tml:tww>mef': [[534, 356]],
-    'tml:aus>ets': [[690, 666]],
-    'tml:ets>huh': [[836, 666]],
-    'tml:hom>tkw': [[948, 584]],
-    'tml:tkw>suw': [[1036, 540]],
-    'tml:dih>hik': [[1036, 356]],
-    'tml:hik>taw': [[890, 356]],
-    'tml:taw>ckt': [[964, 342]],
-    'tml:stw>cio': [[964, 186]],
-    'erl:lmc>shs': [[542, 218]],
-    'erl:uni>fot': [[856, 182]],
-    'erl:uni>rac': [[892, 188]],
-    'erl:rac>sht': [[892, 288]],
-    'erl:huh>exc': [[856, 690]],
-    'erl:exc>adm': [[724, 706]],
-    'tcl:lak>nac': [[534, 416]],
-    'tcl:kow>hok': [[534, 708]],
-    'ael:air>tsy': [[222, 578], [268, 578], [398, 464]],
-    'ael:tsy>kow': [[526, 464]],
-    'ael:kow>hok': [[526, 700]],
-    'drl:sun>dis': [[382, 546]]
-  };
-
-  // Parallel track offsets so shared corridors display crisp dual-color MTR rails side-by-side!
-  function getLineStationOffset(lineId, stId) {
-    if (lineId === 'twl' && (stId === 'pre' || stId === 'mok' || stId === 'ymt')) return [-4, 0];
-    if (lineId === 'ktl' && (stId === 'pre' || stId === 'mok' || stId === 'ymt')) return [4, 0];
-    if (lineId === 'twl' && (stId === 'adm' || stId === 'cen')) return [0, -4];
-    if (lineId === 'isl' && (stId === 'adm' || stId === 'cen' || stId === 'nop' || stId === 'qub')) return [0, 3.5];
-    if (lineId === 'tko' && (stId === 'nop' || stId === 'qub')) return [0, -3.5];
-    if (lineId === 'tko' && (stId === 'yat' || stId === 'tik')) return [0, 3.5];
-    if (lineId === 'ktl' && (stId === 'yat' || stId === 'tik')) return [0, -3.5];
-    if (lineId === 'ael' && (stId === 'tsy' || stId === 'kow')) return [-4.5, 0];
-    if (lineId === 'tcl' && (stId === 'tsy' || stId === 'kow')) return [4.5, 0];
-    if (lineId === 'ael' && stId === 'hok') return [0, -4];
-    if (lineId === 'tcl' && stId === 'hok') return [0, 3];
-    return [0, 0];
+  // Crisp rotated SVG arrow pointing in the EXACT direction of travel (angleDeg: 0=right, 90=down, 180=left, -90=up)
+  function renderArrowIconSvg(angleDeg, color, size) {
+    const sz = size || 20;
+    const col = color || '#ffffff';
+    return `<svg width="${sz}" height="${sz}" viewBox="-12 -12 24 24" aria-hidden="true" style="display:block;flex-shrink:0;"><g transform="rotate(${Number(angleDeg || 0).toFixed(1)})"><path d="M -7 0 L 6 0 M 1 -5.5 L 7 0 L 1 5.5" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
   }
 
   // ==================== COMPLETE 98-STATION OFFICIAL HK MTR MAP SVG ====================
@@ -274,7 +224,7 @@
       goalByStation[p.goalStationId].push(p);
     });
 
-    // 1. Build smooth rounded SVG paths for all 10 Official HK MTR Lines (with crisp white outer casing!)
+    // 1. Build smooth rounded SVG paths strictly from official-map M.BENDS & M.getLineOffset
     const trackCasings = [];
     const trackStrokes = [];
     M.LINE_SEQUENCES.forEach((seg) => {
@@ -284,24 +234,24 @@
         const sid = seg.seq[i];
         const sObj = M.STATION_BY_ID[sid];
         if (!sObj) continue;
-        const off = getLineStationOffset(seg.line, sid);
+        const off = M.getLineOffset ? M.getLineOffset(seg.line, sid) : [0, 0];
         pts.push([sObj.x + off[0], sObj.y + off[1]]);
         if (i < seg.seq.length - 1) {
           const nextId = seg.seq[i + 1];
-          const bendKey = `${seg.line}:${sid}>${nextId}`;
-          const bends = TRANSIT_BEND_CORNERS[bendKey];
+          const bends = M.BENDS && M.BENDS[`${seg.line}:${sid}>${nextId}`];
           if (bends) bends.forEach((b) => pts.push(b));
         }
       }
-      const d = buildRoundedPath(pts, seg.line === 'tml' ? 28 : 24);
+      const d = buildRoundedPath(pts, seg.line === 'tml' ? 24 : 20);
       if (!d) return;
       if (seg.line === 'walk') {
-        trackStrokes.push(`<path d="${d}" fill="none" stroke="#ffffff" stroke-width="8.5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#334155" stroke-width="4.5" stroke-dasharray="5 5" stroke-linecap="round"/>`);
+        trackStrokes.push(`<path d="${d}" fill="none" stroke="#ffffff" stroke-width="8.5" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#334155" stroke-width="4.2" stroke-dasharray="5 5" stroke-linecap="round"/>`);
         return;
       }
-      const w = seg.line === 'ael' ? 5.5 : 7.5;
-      trackCasings.push(`<path d="${d}" fill="none" stroke="#ffffff" stroke-width="${w + 3.5}" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>`);
-      trackStrokes.push(`<path d="${d}" fill="none" stroke="${ln.color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`);
+      const w = seg.line === 'ael' ? 5.2 : 7.2;
+      const dashAttr = seg.dashed ? ' stroke-dasharray="7 5"' : '';
+      trackCasings.push(`<path d="${d}" fill="none" stroke="#ffffff" stroke-width="${w + 3.2}" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>`);
+      trackStrokes.push(`<path d="${d}" fill="none" stroke="${ln.color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${dashAttr}/>`);
     });
 
     // 2. Smooth glowing turn trail
@@ -311,8 +261,8 @@
         .map((id) => M.STATION_BY_ID[id])
         .filter(Boolean)
         .map((s) => [s.x, s.y]);
-      const td = buildRoundedPath(tPts, 20);
-      trailSvg = `<path d="${td}" fill="none" stroke="#facc15" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>`;
+      const td = buildRoundedPath(tPts, 18);
+      trailSvg = `<path d="${td}" fill="none" stroke="#facc15" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>`;
     }
 
     // 3. Render Base 98 Real Hong Kong MTR Stations (clean MTR circles + pill capsules at interchanges)
@@ -329,12 +279,13 @@
 
       let lblX = s.x, lblY = s.y, subY = s.y, anchor = 'middle';
       switch (s.lblPos) {
-        case 'top':    lblY = s.y - 15; subY = lblY - 9.5; anchor = 'middle'; break;
-        case 'bottom': lblY = s.y + 21; subY = lblY + 9.5; anchor = 'middle'; break;
-        case 'left':   lblX = s.x - 15; lblY = s.y - 1; subY = lblY + 9.5; anchor = 'end'; break;
-        case 'right':  lblX = s.x + 15; lblY = s.y - 1; subY = lblY + 9.5; anchor = 'start'; break;
-        case 'tl':     lblX = s.x - 13; lblY = s.y - 14; subY = lblY - 9.5; anchor = 'end'; break;
-        default:       lblY = s.y - 15; subY = lblY - 9.5; anchor = 'middle';
+        case 'top':    lblY = s.y - 14; subY = lblY - 9; anchor = 'middle'; break;
+        case 'bottom': lblY = s.y + 20; subY = lblY + 9; anchor = 'middle'; break;
+        case 'left':   lblX = s.x - 14; lblY = s.y - 1; subY = lblY + 9; anchor = 'end'; break;
+        case 'right':  lblX = s.x + 14; lblY = s.y - 1; subY = lblY + 9; anchor = 'start'; break;
+        case 'tl':     lblX = s.x - 12; lblY = s.y - 13; subY = lblY - 9; anchor = 'end'; break;
+        case 'tr':     lblX = s.x + 12; lblY = s.y - 13; subY = lblY - 9; anchor = 'start'; break;
+        default:       lblY = s.y - 14; subY = lblY - 9; anchor = 'middle';
       }
 
       // Authentic pill-shaped interchange capsule vs crisp circular station node
@@ -475,39 +426,69 @@
       `;
     }).join('');
 
-    // 5. DEDICATED TOP LAYER: Clickable Route Step Targets (ALWAYS above character pins, 100% unobstructed!)
+    // 5. DEDICATED TOP LAYER: Track-Aligned Directional Arrows + Unobstructed Clickable Step Buttons!
     const stepTargetsSvg = isStepPhase ? moveOptions.map((o) => {
       const s = o.station;
-      const fillBg = o.isGoal ? '#fecaca' : (o.hasStar ? '#fef08a' : '#bbf7d0');
-      const ringCol = o.isGoal ? '#dc2626' : (o.hasStar ? '#ca8a04' : '#16a34a');
-      const badgeIcon = o.isGoal ? '🏁' : (o.hasStar ? '⭐' : (o.isTransfer ? '🔀' : (o.isBacktrack ? '↩' : '➔')));
+      const curSt = M.STATION_BY_ID[active.stationId];
+      // Highlight the actual rail path from current station to this neighbor
+      const segPts = M.getSegmentPoints ? M.getSegmentPoints(o.lineId, active.stationId, o.stationId) : [[curSt.x, curSt.y], [s.x, s.y]];
+      const segPathD = buildRoundedPath(segPts, 18);
+      const isTransfer = o.isTransfer;
+      const ringCol = o.isGoal ? '#dc2626' : (o.hasStar ? '#ca8a04' : (isTransfer ? o.primaryLine.color : '#16a34a'));
+      const fillBg = o.isGoal ? '#fecaca' : (o.hasStar ? '#fef08a' : (isTransfer ? '#ffffff' : '#dcfce7'));
+      const arrowCol = o.isGoal ? '#991b1b' : (o.hasStar ? '#854d0e' : (isTransfer ? o.primaryLine.color : '#14532d'));
+
+      // Arrival angle at destination station (points along the final segment into target!)
+      const pPrev = segPts.length >= 2 ? segPts[segPts.length - 2] : [curSt.x, curSt.y];
+      const pEnd = segPts[segPts.length - 1] || [s.x, s.y];
+      const arrivalAngle = Math.atan2(pEnd[1] - pPrev[1], pEnd[0] - pPrev[0]) * 180 / Math.PI;
+
+      // Extra mini tag for Star / Goal / Transfer right beside the directional target (auto-avoids other step buttons!)
+      let pillY = s.y + 18;
+      if (isTransfer && moveOptions.some((other) => other.stationId !== o.stationId && Math.abs(other.station.x - s.x) < 38 && other.station.y > s.y && other.station.y - s.y < 48)) {
+        pillY = s.y - 34;
+      }
+      const miniBadge = o.isGoal
+        ? `<circle cx="${s.x + 14}" cy="${s.y - 14}" r="10" fill="#dc2626" stroke="#ffffff" stroke-width="2"/><text x="${s.x + 14}" y="${s.y - 10.5}" text-anchor="middle" font-size="10.5">🏁</text>`
+        : (o.hasStar
+          ? `<circle cx="${s.x + 14}" cy="${s.y - 14}" r="10.5" fill="#facc15" stroke="#ffffff" stroke-width="2"/><text x="${s.x + 14}" y="${s.y - 10}" text-anchor="middle" font-size="11.5">⭐</text>`
+          : (isTransfer
+            ? `<rect x="${s.x - 19}" y="${pillY}" width="38" height="15" rx="7.5" fill="${o.primaryLine.color}" stroke="#ffffff" stroke-width="1.6"/><text x="${s.x}" y="${pillY + 10.5}" text-anchor="middle" font-size="9" font-weight="900" fill="#ffffff">轉線</text>`
+            : ''));
+
       return `
         <g class="station-node is-step-target" data-step-to="${s.id}" filter="url(#stepGlow)">
-          <circle cx="${s.x}" cy="${s.y}" r="26" fill="${ringCol}" opacity="0.24" class="star-pulse-ring"/>
+          <path d="${segPathD}" fill="none" stroke="${ringCol}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity="0.34"/>
+          <circle cx="${s.x}" cy="${s.y}" r="25" fill="${ringCol}" opacity="0.22" class="star-pulse-ring"/>
           <circle cx="${s.x}" cy="${s.y}" r="18" fill="${fillBg}" stroke="#ffffff" stroke-width="4.5"/>
-          <circle cx="${s.x}" cy="${s.y}" r="16" fill="${fillBg}" stroke="${ringCol}" stroke-width="3.2"/>
-          <text x="${s.x}" y="${s.y + 5.5}" text-anchor="middle" font-size="14" font-weight="900" fill="#0b2545">${badgeIcon}</text>
+          <circle cx="${s.x}" cy="${s.y}" r="16" fill="${fillBg}" stroke="${ringCol}" stroke-width="3.5"/>
+          <g transform="translate(${s.x}, ${s.y}) rotate(${arrivalAngle.toFixed(1)})">
+            <path d="M -7.5 0 L 6.5 0 M 1 -5.8 L 7.5 0 L 1 5.8" fill="none" stroke="${arrowCol}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+          ${miniBadge}
         </g>
       `;
     }).join('') : '';
 
-    // Smooth Curved Hong Kong Landmasses (matching official HK MTR System Map)
-    const shenzhenPath = buildRoundedClosedPath([[215, 54], [545, 54], [562, 134], [462, 198], [346, 184], [254, 130]], 26);
+    // Smooth Curved Hong Kong Landmasses strictly aligned to Official HK MTR System Map (2000x1322 -> 1440x900)
+    const shenzhenPath = buildRoundedClosedPath([
+      [182, 54], [520, 54], [548, 108], [462, 166], [344, 152], [234, 106]
+    ], 24);
     const ntKowloonPath = buildRoundedClosedPath([
-      [92, 114], [268, 114], [372, 190], [520, 190], [602, 118], [842, 118],
-      [918, 214], [974, 128], [1382, 128], [1382, 282], [1224, 316], [1224, 388],
-      [1398, 388], [1398, 692], [1168, 692], [1096, 616], [1062, 558], [1088, 482],
-      [1018, 532], [958, 642], [858, 678], [688, 682], [558, 632], [498, 498],
-      [438, 448], [194, 448], [138, 366], [92, 366]
-    ], 34);
+      [96, 86], [236, 86], [338, 146], [490, 146], [568, 92], [858, 92],
+      [918, 186], [964, 96], [1394, 96], [1394, 214], [1234, 246], [1234, 344],
+      [1396, 344], [1396, 628], [1166, 628], [1082, 546], [1062, 494], [1096, 434],
+      [1018, 492], [966, 594], [856, 632], [688, 634], [564, 588], [498, 444],
+      [432, 408], [190, 408], [136, 322], [96, 322]
+    ], 32);
     const lantauPath = buildRoundedClosedPath([
-      [114, 558], [234, 464], [378, 444], [426, 494], [430, 622], [304, 688], [178, 694], [114, 632]
-    ], 34);
+      [112, 518], [232, 438], [382, 424], [430, 474], [434, 588], [300, 646], [176, 650], [112, 592]
+    ], 32);
     const hkIslandPath = buildRoundedClosedPath([
-      [306, 714], [440, 694], [700, 690], [1020, 694], [1256, 694], [1386, 774],
-      [1386, 882], [1248, 888], [1110, 842], [960, 884], [664, 888], [446, 886],
-      [446, 814], [306, 784]
-    ], 34);
+      [314, 666], [442, 652], [700, 650], [1038, 652], [1268, 652], [1392, 742],
+      [1392, 884], [1252, 888], [1114, 836], [966, 878], [674, 884], [442, 882],
+      [442, 792], [314, 748]
+    ], 32);
 
     const starNames = (state.starStationIds || [])
       .map((id) => (M.STATION_BY_ID[id] ? M.STATION_BY_ID[id].zh : ''))
@@ -546,7 +527,7 @@
 
         <!-- Smooth Curved Hong Kong Landmasses -->
         <path d="${shenzhenPath}" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2"/>
-        <text x="348" y="114" text-anchor="middle" font-size="18" font-weight="800" fill="#94a3b8">深圳 Shenzhen</text>
+        <text x="330" y="98" text-anchor="middle" font-size="17" font-weight="800" fill="#94a3b8">深圳 Shenzhen</text>
 
         <g filter="url(#landShadow)">
           <path d="${ntKowloonPath}" fill="#ffffff" stroke="#93c5fd" stroke-width="3"/>
@@ -554,17 +535,22 @@
           <path d="${hkIslandPath}" fill="#ffffff" stroke="#93c5fd" stroke-width="3"/>
         </g>
 
-        <!-- Subtle Region Labels -->
-        <text x="660" y="294" text-anchor="middle" font-size="22" font-weight="800" fill="#cbd5e1">新界 New Territories</text>
-        <text x="936" y="492" text-anchor="middle" font-size="20" font-weight="800" fill="#cbd5e1">九龍 Kowloon</text>
-        <text x="960" y="828" text-anchor="middle" font-size="21" font-weight="800" fill="#cbd5e1">港島 Hong Kong Island</text>
-        <text x="190" y="664" text-anchor="middle" font-size="18" font-weight="800" fill="#94a3b8">大嶼山 Lantau</text>
+        <!-- Subtle Region Labels (Matching Official HK MTR Map) -->
+        <text x="676" y="256" text-anchor="middle" font-size="21" font-weight="800" fill="#cbd5e1">新界 New Territories</text>
+        <text x="954" y="458" text-anchor="middle" font-size="19" font-weight="800" fill="#cbd5e1">九龍 Kowloon</text>
+        <text x="964" y="790" text-anchor="middle" font-size="20" font-weight="800" fill="#cbd5e1">港島 Hong Kong Island</text>
+        <text x="166" y="638" text-anchor="middle" font-size="17" font-weight="800" fill="#94a3b8">大嶼山 Lantau Island</text>
 
-        <!-- Light Rail & High Speed Rail Decorative Accents (Rounded) -->
-        <rect x="116" y="168" width="42" height="156" rx="14" fill="none" stroke="#d4a017" stroke-width="3.5" opacity="0.72"/>
-        <line x1="116" y1="250" x2="158" y2="250" stroke="#d4a017" stroke-width="3.5" opacity="0.72"/>
-        <path d="M 390 54 L 390 248 Q 390 274 416 274 L 584 274 Q 610 274 610 300 L 610 622"
-              fill="none" stroke="#94a3b8" stroke-width="5" stroke-linecap="round" opacity="0.42"/>
+        <!-- Light Rail (Tuen Mun / Tin Shui Wai), High Speed Rail (West Kowloon) & Iconic Badges -->
+        <rect x="114" y="126" width="41" height="157" rx="12" fill="none" stroke="#d4a017" stroke-width="3.5" opacity="0.78"/>
+        <line x1="114" y1="214" x2="155" y2="214" stroke="#d4a017" stroke-width="3.5" opacity="0.78"/>
+        <path d="M 366 54 L 366 210 Q 366 236 392 236 L 574 236 Q 600 236 600 262 L 600 577"
+              fill="none" stroke="#94a3b8" stroke-width="5" stroke-linecap="round" opacity="0.45"/>
+        <circle cx="600" cy="577" r="6" fill="#ffffff" stroke="#94a3b8" stroke-width="2.5"/>
+        <text x="600" y="600" text-anchor="middle" font-size="8.5" font-weight="800" fill="#64748b">香港西九龍</text>
+        <text x="200" y="556" text-anchor="middle" font-size="15">✈️</text>
+        <text x="252" y="608" text-anchor="middle" font-size="13">🚡</text>
+        <text x="384" y="576" text-anchor="middle" font-size="15">🏰</text>
 
         <!-- Smooth Rounded 10 Official HK MTR Lines (White Casings + Colored Rails) -->
         ${trackCasings.join('')}
@@ -858,29 +844,41 @@
         `;
       }
     } else if (st.phase === 'await_step_move') {
-      const opts = E.getMoveOptions(st);
+      const opts = E.getMoveOptions(st).slice().sort((a, b) => {
+        const sa = (a.isGoal ? 100 : 0) + (a.hasStar ? 60 : 0) + (a.leadsToGoal ? 20 : 0) + (a.isTransfer ? 8 : 0) - (a.isBacktrack ? 15 : 0);
+        const sb = (b.isGoal ? 100 : 0) + (b.hasStar ? 60 : 0) + (b.leadsToGoal ? 20 : 0) + (b.isTransfer ? 8 : 0) - (b.isBacktrack ? 15 : 0);
+        return sb - sa;
+      });
       actionHtml = `
         <div class="steps-left-pill">
-          👣 ${bi(`仲有 ${st.stepsRemaining} 步`, `${st.stepsRemaining} Step(s) Left`)} — ${bi('點選地圖上綠色發光站，或按下方車站按鈕！', 'Tap glowing green stations on map or buttons below!')}
+          👣 ${bi(`仲有 ${st.stepsRemaining} 步`, `${st.stepsRemaining} Step(s) Left`)} — ${bi('點選地圖發光箭嘴，或按下方車站方向鍵！', 'Tap glowing map arrows or direction buttons below!')}
         </div>
         <div class="step-options-grid">
           ${opts.map((o) => {
             const tags = [];
             if (o.isGoal) tags.push('🏁 ' + bi('到達終點！', 'GOAL!'));
             if (o.hasStar) tags.push('⭐ ' + bi('拎星星！', 'STAR!'));
-            if (o.isTransfer) tags.push('🔀 ' + bi('轉線', 'Transfer'));
-            else if (o.isBacktrack) tags.push('↩️ ' + bi('後退', 'Back'));
-            else if (o.leadsToGoal) tags.push('➡️ ' + bi('近終點', 'To Goal'));
+            if (o.isTransfer) tags.push(`🔀 ${bi('轉乘 ' + o.primaryLine.zh, 'Transfer → ' + o.primaryLine.en)}`);
+            else if (o.isBacktrack) tags.push(`${o.arrow} ${bi('往回走', 'Go Back')}`);
+            else if (o.leadsToGoal) tags.push(`${o.arrow} ${bi('往終點方向', 'Toward Goal')}`);
+            else tags.push(`${o.arrow} ${bi('沿綫前行', 'Continue')}`);
             if (!o.hasStar && o.leadsToStar) tags.push('✨ ' + bi('近星星', 'Near Star'));
             return `
-              <button type="button" class="step-choice-btn ${o.hasStar ? 'has-star' : ''} ${o.isGoal ? 'is-goal' : ''}"
+              <button type="button" class="step-choice-btn ${o.hasStar ? 'has-star' : ''} ${o.isGoal ? 'is-goal' : ''} ${o.isTransfer ? 'is-transfer' : ''}"
                       style="border-left: 6px solid ${o.primaryLine.color};"
                       data-step-to="${o.stationId}">
-                <div class="step-choice-main">
-                  <strong>${esc(o.station.zh)} <small>${esc(o.station.en)}</small></strong>
-                  <span class="line-badge" style="background:${o.primaryLine.color};font-size:0.7rem;">${o.primaryLine.zh}</span>
+                <div class="step-choice-row">
+                  <span class="step-dir-badge" style="background:${o.primaryLine.color};" title="${o.arrow}">
+                    ${renderArrowIconSvg(o.angle, '#ffffff', 22)}
+                  </span>
+                  <div class="step-choice-content">
+                    <div class="step-choice-main">
+                      <strong>${esc(o.station.zh)} <small>${esc(o.station.en)}</small></strong>
+                      <span class="line-badge" style="background:${o.primaryLine.color};font-size:0.7rem;">${o.primaryLine.zh}</span>
+                    </div>
+                    <div class="step-choice-tags">${tags.join(' · ')}</div>
+                  </div>
                 </div>
-                <div class="step-choice-tags">${tags.join(' · ') || bi('前行', 'Go')}</div>
               </button>
             `;
           }).join('')}
