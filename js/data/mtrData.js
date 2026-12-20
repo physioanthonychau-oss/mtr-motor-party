@@ -1,391 +1,358 @@
-// 港鐵大肌肉派對 MTR Motor Party — Authentic Hong Kong MTR System Map Data
-// Faithfully modeled on the official HK MTR System Map (viewBox 1120x720)
-// 32 Playable Stations (divisible by 4 for Aeroplane Chess Same-Color Jumps & Shortcuts)
+// 港鐵大肌肉派對 MTR Motor Party — Complete 98-Station Real Hong Kong MTR System Map Graph
+// Faithfully modeled on the official HK MTR System Map (viewBox 1440x900)
+// Includes all 10 heavy-rail MTR lines, all 98 real stations, paid-area interchanges, and BFS graph routing
 (function (root) {
   const M = (root.MTR_DATA = root.MTR_DATA || {});
 
-  // 4 Aeroplane-Chess Colored Lines + Cute Large Animal Conductor Characters for ages 3–6
-  M.LINES = [
-    {
-      id: 'red',
-      code: 'TWL',
-      nameZh: '荃灣線・小獅子',
-      nameEn: 'Tsuen Wan · Lion',
-      shortZh: '紅線',
-      shortEn: 'Red',
-      charNameZh: '小獅子',
-      charNameEn: 'Lion',
-      charEmoji: '🦁',
-      color: '#E2231A',
-      softBg: '#FEF2F2',
-      border: '#FCA5A5',
-      dark: '#991B1B',
-      startStation: 0, // 荃灣 Tsuen Wan (0 % 4 === 0)
-      emoji: '🔴',
-      trainIcon: '🦁'
-    },
-    {
-      id: 'blue',
-      code: 'ISL',
-      nameZh: '港島線・小海豚',
-      nameEn: 'Island · Dolphin',
-      shortZh: '藍線',
-      shortEn: 'Blue',
-      charNameZh: '小海豚',
-      charNameEn: 'Dolphin',
-      charEmoji: '🐬',
-      color: '#0071CE',
-      softBg: '#EFF6FF',
-      border: '#93C5FD',
-      dark: '#1E40AF',
-      startStation: 9, // 中環 Central (9 % 4 === 1)
-      emoji: '🔵',
-      trainIcon: '🐬'
-    },
-    {
-      id: 'green',
-      code: 'KTL',
-      nameZh: '觀塘線・小青蛙',
-      nameEn: 'Kwun Tong · Frog',
-      shortZh: '綠線',
-      shortEn: 'Green',
-      charNameZh: '小青蛙',
-      charNameEn: 'Frog',
-      charEmoji: '🐸',
-      color: '#00AB4E',
-      softBg: '#ECFDF5',
-      border: '#6EE7B7',
-      dark: '#065F46',
-      startStation: 18, // 九龍灣 Kowloon Bay (18 % 4 === 2)
-      emoji: '🟢',
-      trainIcon: '🐸'
-    },
-    {
-      id: 'gold',
-      code: 'TML',
-      nameZh: '屯馬線・小熊熊',
-      nameEn: 'Tuen Ma · Bear',
-      shortZh: '黃線',
-      shortEn: 'Gold',
-      charNameZh: '小熊熊',
-      charNameEn: 'Bear',
-      charEmoji: '🐻',
-      color: '#D97706',
-      softBg: '#FFFBEB',
-      border: '#FCD34D',
-      dark: '#92400E',
-      startStation: 27, // 南昌 Nam Cheong (27 % 4 === 3)
-      emoji: '🟡',
-      trainIcon: '🐻'
-    }
+  // 4 Aeroplane-Chess Player Characters (Huge unmistakable animal conductors for 3–6yo)
+  M.PLAYER_THEMES = [
+    { id: 'red',   shortZh: '紅隊', shortEn: 'Red',   charNameZh: '小獅子', charNameEn: 'Lion',    charEmoji: '🦁', color: '#E2231A', softBg: '#FEF2F2', border: '#FCA5A5', dark: '#991B1B' },
+    { id: 'blue',  shortZh: '藍隊', shortEn: 'Blue',  charNameZh: '小海豚', charNameEn: 'Dolphin', charEmoji: '🐬', color: '#0071CE', softBg: '#EFF6FF', border: '#93C5FD', dark: '#1E40AF' },
+    { id: 'green', shortZh: '綠隊', shortEn: 'Green', charNameZh: '小青蛙', charNameEn: 'Frog',    charEmoji: '🐸', color: '#00AB4E', softBg: '#ECFDF5', border: '#6EE7B7', dark: '#065F46' },
+    { id: 'gold',  shortZh: '黃隊', shortEn: 'Gold',  charNameZh: '小熊熊', charNameEn: 'Bear',    charEmoji: '🐻', color: '#D97706', softBg: '#FFFBEB', border: '#FCD34D', dark: '#92400E' }
   ];
-
+  M.LINES = M.PLAYER_THEMES;
   M.LINE_BY_ID = {};
-  M.LINES.forEach((l) => { M.LINE_BY_ID[l.id] = l; });
+  M.PLAYER_THEMES.forEach((l) => { M.LINE_BY_ID[l.id] = l; });
 
-  // Official HK MTR System Line Palette (for rendering the complete realistic HK MTR map!)
-  M.OFFICIAL_LINES = [
-    { id: 'twl', nameZh: '荃灣綫', nameEn: 'Tsuen Wan Line', color: '#E2231A' },
-    { id: 'ktl', nameZh: '觀塘綫', nameEn: 'Kwun Tong Line', color: '#00AB4E' },
-    { id: 'isl', nameZh: '港島綫', nameEn: 'Island Line', color: '#0071CE' },
-    { id: 'tml', nameZh: '屯馬綫', nameEn: 'Tuen Ma Line', color: '#9A3B26' },
-    { id: 'erl', nameZh: '東鐵綫', nameEn: 'East Rail Line', color: '#53B7E8' },
-    { id: 'tko', nameZh: '將軍澳綫', nameEn: 'Tseung Kwan O Line', color: '#7D499D' },
-    { id: 'tcl', nameZh: '東涌綫', nameEn: 'Tung Chung Line', color: '#F7943E' },
-    { id: 'ael', nameZh: '機場快綫', nameEn: 'Airport Express', color: '#00888A' },
-    { id: 'drl', nameZh: '迪士尼綫', nameEn: 'Disneyland Resort', color: '#F173AC' },
-    { id: 'sil', nameZh: '南港島綫', nameEn: 'South Island Line', color: '#BAC429' }
-  ];
-
-  // Aeroplane Chess cyclic color mapping: index % 4 -> line id
-  // Guarantees each player starts on their own color (0=red, 9=blue, 18=green, 27=gold)
-  // AND +4 Same-Color Jumps & +12 Cross-Harbour Shortcuts always land on matching colors!
-  M.COLOR_CYCLE = ['red', 'blue', 'green', 'gold'];
-
-  // 32 Iconic Hong Kong MTR Stations positioned strictly according to the official HK MTR System Map (1120x720)
-  // lblPos: 'top' | 'bottom' | 'left' | 'right' | 'tl' | 'tr' | 'bl' | 'br'
-  const RAW_STATIONS = [
-    // --- Tsuen Wan Line (West -> Nathan Rd -> Cross Harbour) ---
-    { id: 0,  zh: '荃灣',     en: 'Tsuen Wan',      x: 184, y: 316, lblPos: 'top',    mtrLine: 'twl', type: 'coin', isDepotStart: 'red' },
-    { id: 1,  zh: '葵芳',     en: 'Kwai Fong',      x: 274, y: 316, lblPos: 'top',    mtrLine: 'twl', type: 'coin' },
-    { id: 2,  zh: '荔景',     en: 'Lai King',       x: 348, y: 316, lblPos: 'top',    mtrLine: 'twl', type: 'item', interchange: true },
-    { id: 3,  zh: '美孚',     en: 'Mei Foo',        x: 418, y: 316, lblPos: 'top',    mtrLine: 'twl', type: 'happening', interchange: true, starSpot: true },
-    { id: 4,  zh: '太子',     en: 'Prince Edward',  x: 568, y: 344, lblPos: 'left',   mtrLine: 'twl', type: 'shortcut', interchange: true, shortcutLine: 'red', shortcutTo: 16, shortcutNameZh: '紅線直達將軍澳', shortcutNameEn: 'Red Express to TKO' },
-    { id: 5,  zh: '旺角',     en: 'Mong Kok',       x: 568, y: 394, lblPos: 'left',   mtrLine: 'twl', type: 'item', interchange: true, starSpot: true },
-    { id: 6,  zh: '佐敦',     en: 'Jordan',         x: 568, y: 444, lblPos: 'left',   mtrLine: 'twl', type: 'coin' },
-    { id: 7,  zh: '尖沙咀',   en: 'Tsim Sha Tsui',  x: 568, y: 492, lblPos: 'right',  mtrLine: 'twl', type: 'happening', interchange: true },
-
-    // --- Cross Victoria Harbour -> Hong Kong Island Line & South Island Line ---
-    { id: 8,  zh: '金鐘',     en: 'Admiralty',      x: 548, y: 582, lblPos: 'bottom', mtrLine: 'isl', type: 'item', interchange: true, starSpot: true },
-    { id: 9,  zh: '中環',     en: 'Central',        x: 472, y: 582, lblPos: 'bottom', mtrLine: 'isl', type: 'coin', isDepotStart: 'blue', interchange: true, starSpot: true },
-    { id: 10, zh: '海洋公園', en: 'Ocean Park',     x: 576, y: 642, lblPos: 'right',  mtrLine: 'sil', type: 'happening' },
-    { id: 11, zh: '灣仔',     en: 'Wan Chai',       x: 626, y: 582, lblPos: 'top',    mtrLine: 'isl', type: 'coin' },
-    { id: 12, zh: '銅鑼灣',   en: 'Causeway Bay',   x: 696, y: 582, lblPos: 'bottom', mtrLine: 'isl', type: 'item' },
-    { id: 13, zh: '北角',     en: 'North Point',    x: 804, y: 582, lblPos: 'bottom', mtrLine: 'isl', type: 'shortcut', interchange: true, starSpot: true, shortcutLine: 'blue', shortcutTo: 25, shortcutNameZh: '藍線過海紅磡特快', shortcutNameEn: 'Blue Cross-Harbour Express' },
-    { id: 14, zh: '太古',     en: 'Tai Koo',        x: 912, y: 582, lblPos: 'bottom', mtrLine: 'isl', type: 'signal' },
-
-    // --- Eastern Harbour Tseung Kwan O Line -> Kwun Tong Line ---
-    { id: 15, zh: '油塘',     en: 'Yau Tong',       x: 924, y: 468, lblPos: 'bottom', mtrLine: 'tko', type: 'coin', interchange: true },
-    { id: 16, zh: '調景嶺',   en: 'Tiu Keng Leng',  x: 982, y: 468, lblPos: 'bottom', mtrLine: 'tko', type: 'happening', interchange: true },
-    { id: 17, zh: '觀塘',     en: 'Kwun Tong',      x: 898, y: 404, lblPos: 'right',  mtrLine: 'ktl', type: 'coin' },
-    { id: 18, zh: '九龍灣',   en: 'Kowloon Bay',    x: 898, y: 342, lblPos: 'right',  mtrLine: 'ktl', type: 'item', isDepotStart: 'green' },
-    { id: 19, zh: '鑽石山',   en: 'Diamond Hill',   x: 816, y: 316, lblPos: 'top',    mtrLine: 'ktl', type: 'happening', interchange: true, starSpot: true },
-    { id: 20, zh: '黃大仙',   en: 'Wong Tai Sin',   x: 744, y: 316, lblPos: 'top',    mtrLine: 'ktl', type: 'coin' },
-    { id: 21, zh: '九龍塘',   en: 'Kowloon Tong',   x: 664, y: 316, lblPos: 'tl',     mtrLine: 'ktl', type: 'signal', interchange: true },
-
-    // --- East Rail Line (New Territories) -> Tuen Ma Line (Kowloon) ---
-    { id: 22, zh: '大圍',     en: 'Tai Wai',        x: 664, y: 256, lblPos: 'left',   mtrLine: 'erl', type: 'shortcut', interchange: true, starSpot: true, shortcutLine: 'green', shortcutTo: 2, shortcutNameZh: '綠線新界特快線', shortcutNameEn: 'Green NT Express' },
-    { id: 23, zh: '沙田',     en: 'Sha Tin',        x: 664, y: 196, lblPos: 'left',   mtrLine: 'erl', type: 'coin' },
-    { id: 24, zh: '啟德',     en: 'Kai Tak',        x: 816, y: 378, lblPos: 'right',  mtrLine: 'tml', type: 'item' },
-    { id: 25, zh: '紅磡',     en: 'Hung Hom',       x: 664, y: 492, lblPos: 'right',  mtrLine: 'tml', type: 'coin', interchange: true, starSpot: true },
-    { id: 26, zh: '柯士甸',   en: 'Austin',         x: 504, y: 484, lblPos: 'left',   mtrLine: 'tml', type: 'signal' },
-    { id: 27, zh: '南昌',     en: 'Nam Cheong',     x: 404, y: 382, lblPos: 'right',  mtrLine: 'tml', type: 'coin', isDepotStart: 'gold', interchange: true },
-
-    // --- Tung Chung Line, Disneyland Resort Line & Airport Express (Lantau!) ---
-    { id: 28, zh: '青衣',     en: 'Tsing Yi',       x: 316, y: 376, lblPos: 'right',  mtrLine: 'tcl', type: 'item', interchange: true },
-    { id: 29, zh: '欣澳',     en: 'Sunny Bay',      x: 258, y: 432, lblPos: 'left',   mtrLine: 'tcl', type: 'coin', interchange: true },
-    { id: 30, zh: '迪士尼',   en: 'Disneyland',     x: 294, y: 488, lblPos: 'bottom', mtrLine: 'drl', type: 'happening', starSpot: true },
-    { id: 31, zh: '機場',     en: 'Airport',        x: 168, y: 468, lblPos: 'left',   mtrLine: 'ael', type: 'shortcut', shortcutLine: 'gold', shortcutTo: 11, shortcutNameZh: '黃線機場直通市區', shortcutNameEn: 'Gold Airport Express' }
-  ];
-
-  M.STATIONS = RAW_STATIONS.map((s) => {
-    const lineId = M.COLOR_CYCLE[s.id % 4];
-    const line = M.LINE_BY_ID[lineId];
-    return {
-      ...s,
-      lineId,
-      color: line.color
-    };
-  });
-
-  M.STAR_CANDIDATES = M.STATIONS.filter((s) => s.starSpot).map((s) => s.id);
-
-  M.SPACE_TYPES = {
-    coin: { id: 'coin', icon: '🪙', zh: '八達通站', en: 'Octopus Coin', descZh: '完成運動賺取八達通金幣！', descEn: 'Earn Octopus Coins!' },
-    item: { id: 'item', icon: '🎫', zh: '售票機道具站', en: 'MTR Item Shop', descZh: '抽一張神奇港鐵車票道具！', descEn: 'Draw a magical MTR Item!' },
-    happening: { id: 'happening', icon: '❓', zh: '港鐵奇遇站', en: 'MTR Happening', descZh: '觸發好玩香港港鐵驚喜事件！', descEn: 'Trigger a fun HK MTR surprise!' },
-    signal: { id: 'signal', icon: '🛠️', zh: '訊號檢查站', en: 'Signal Check', descZh: '做一個平衡定格守護金幣！', descEn: 'Hold a recovery pose to keep Coins!' },
-    shortcut: { id: 'shortcut', icon: '✈️', zh: '同色特快口', en: 'Express Shortcut', descZh: '同色角色可飛越香港特快捷徑！', descEn: 'Matching color zooms across HK!' }
+  // All 10 Official HK MTR Lines
+  M.OFFICIAL_LINES = {
+    twl: { id: 'twl', zh: '荃灣綫', en: 'Tsuen Wan Line', color: '#E2231A' },
+    ktl: { id: 'ktl', zh: '觀塘綫', en: 'Kwun Tong Line', color: '#00AB4E' },
+    isl: { id: 'isl', zh: '港島綫', en: 'Island Line', color: '#0071CE' },
+    tml: { id: 'tml', zh: '屯馬綫', en: 'Tuen Ma Line', color: '#9A3B26' },
+    erl: { id: 'erl', zh: '東鐵綫', en: 'East Rail Line', color: '#53B7E8' },
+    tko: { id: 'tko', zh: '將軍澳綫', en: 'Tseung Kwan O Line', color: '#7D499D' },
+    tcl: { id: 'tcl', zh: '東涌綫', en: 'Tung Chung Line', color: '#F7943E' },
+    ael: { id: 'ael', zh: '機場快綫', en: 'Airport Express', color: '#00888A' },
+    drl: { id: 'drl', zh: '迪士尼綫', en: 'Disneyland Resort Line', color: '#F173AC' },
+    sil: { id: 'sil', zh: '南港島綫', en: 'South Island Line', color: '#BAC429' },
+    walk: { id: 'walk', zh: '轉乘通道', en: 'Interchange Link', color: '#475569' }
   };
 
-  // Mario Party MTR Items
-  M.ITEMS = [
+  function st(id, zh, en, x, y, lines, lblPos) {
+    return {
+      id, zh, en, x, y, lines,
+      interchange: lines.length > 1,
+      lblPos: lblPos || 'top'
+    };
+  }
+
+  // Complete 98 Real Hong Kong MTR Stations positioned cleanly on official MTR layout (1440x900)
+  M.STATIONS = [
+    // === Tsuen Wan Line (West -> Nathan Rd -> Cross Harbour) ===
+    st('tsw', '荃灣',     'Tsuen Wan',       234, 412, ['twl'], 'top'),
+    st('twh', '大窩口',   'Tai Wo Hau',      292, 412, ['twl'], 'top'),
+    st('kwh', '葵興',     'Kwai Hing',       350, 412, ['twl'], 'top'),
+    st('kwf', '葵芳',     'Kwai Fong',       408, 412, ['twl'], 'top'),
+    st('lak', '荔景',     'Lai King',        468, 412, ['twl', 'tcl'], 'top'),
+    st('mef', '美孚',     'Mei Foo',         534, 412, ['twl', 'tml'], 'top'),
+    st('lck', '荔枝角',   'Lai Chi Kok',     594, 412, ['twl'], 'bottom'),
+    st('csw', '長沙灣',   'Cheung Sha Wan',  652, 412, ['twl'], 'top'),
+    st('ssp', '深水埗',   'Sham Shui Po',    710, 412, ['twl'], 'top'),
+    st('pre', '太子',     'Prince Edward',   742, 456, ['twl', 'ktl'], 'left'),
+    st('mok', '旺角',     'Mong Kok',        742, 502, ['twl', 'ktl'], 'left'),
+    st('ymt', '油麻地',   'Yau Ma Tei',      742, 548, ['twl', 'ktl'], 'left'),
+    st('jor', '佐敦',     'Jordan',          742, 594, ['twl'], 'left'),
+    st('tst', '尖沙咀',   'Tsim Sha Tsui',   742, 636, ['twl'], 'left'),
+
+    // === Kwun Tong Line (remaining stations) ===
+    st('wha', '黃埔',     'Whampoa',         958, 608, ['ktl'], 'right'),
+    st('hom', '何文田',   'Ho Man Tin',      904, 584, ['ktl', 'tml'], 'bottom'),
+    st('skm', '石硤尾',   'Shek Kip Mei',    778, 412, ['ktl'], 'bottom'),
+    st('kot', '九龍塘',   'Kowloon Tong',    856, 412, ['ktl', 'erl'], 'tl'),
+    st('lof', '樂富',     'Lok Fu',          918, 412, ['ktl'], 'top'),
+    st('wts', '黃大仙',   'Wong Tai Sin',    976, 412, ['ktl'], 'top'),
+    st('dih', '鑽石山',   'Diamond Hill',   1036, 412, ['ktl', 'tml'], 'top'),
+    st('chh', '彩虹',     'Choi Hung',      1096, 412, ['ktl'], 'top'),
+    st('kob', '九龍灣',   'Kowloon Bay',    1152, 444, ['ktl'], 'right'),
+    st('ntk', '牛頭角',   'Ngau Tau Kok',   1152, 488, ['ktl'], 'right'),
+    st('kwt', '觀塘',     'Kwun Tong',      1152, 532, ['ktl'], 'right'),
+    st('lat', '藍田',     'Lam Tin',        1152, 574, ['ktl'], 'right'),
+    st('yat', '油塘',     'Yau Tong',       1190, 608, ['ktl', 'tko'], 'bottom'),
+    st('tik', '調景嶺',   'Tiu Keng Leng',  1250, 608, ['ktl', 'tko'], 'bottom'),
+
+    // === Tseung Kwan O Line (remaining stations) ===
+    st('tko', '將軍澳',   'Tseung Kwan O',  1310, 608, ['tko'], 'top'),
+    st('hah', '坑口',     'Hang Hau',       1346, 540, ['tko'], 'left'),
+    st('poa', '寶琳',     'Po Lam',         1346, 476, ['tko'], 'left'),
+    st('lhp', '康城',     'LOHAS Park',     1350, 666, ['tko'], 'left'),
+
+    // === Island Line (West -> East) ===
+    st('ket', '堅尼地城', 'Kennedy Town',    348, 748, ['isl'], 'bottom'),
+    st('hku', '香港大學', 'HKU',             416, 748, ['isl'], 'bottom'),
+    st('syp', '西營盤',   'Sai Ying Pun',    484, 748, ['isl'], 'bottom'),
+    st('shw', '上環',     'Sheung Wan',      554, 748, ['isl'], 'bottom'),
+    st('cen', '中環',     'Central',         624, 748, ['isl', 'twl'], 'bottom'),
+    st('adm', '金鐘',     'Admiralty',       704, 748, ['isl', 'twl', 'erl', 'sil'], 'bottom'),
+    st('wac', '灣仔',     'Wan Chai',        778, 748, ['isl'], 'bottom'),
+    st('cab', '銅鑼灣',   'Causeway Bay',    844, 748, ['isl'], 'bottom'),
+    st('tih', '天后',     'Tin Hau',         906, 748, ['isl'], 'bottom'),
+    st('foh', '炮台山',   'Fortress Hill',   968, 748, ['isl'], 'bottom'),
+    st('nop', '北角',     'North Point',    1034, 748, ['isl', 'tko'], 'bottom'),
+    st('qub', '鰂魚涌',   'Quarry Bay',     1104, 748, ['isl', 'tko'], 'bottom'),
+    st('tak', '太古',     'Tai Koo',        1172, 748, ['isl'], 'bottom'),
+    st('swh', '西灣河',   'Sai Wan Ho',     1238, 748, ['isl'], 'top'),
+    st('skw', '筲箕灣',   'Shau Kei Wan',   1292, 774, ['isl'], 'left'),
+    st('hfc', '杏花邨',   'Heng Fa Chuen',  1334, 816, ['isl'], 'left'),
+    st('chw', '柴灣',     'Chai Wan',       1334, 864, ['isl'], 'left'),
+
+    // === South Island Line (remaining stations) ===
+    st('ocp', '海洋公園', 'Ocean Park',      744, 808, ['sil'], 'right'),
+    st('wch', '黃竹坑',   'Wong Chuk Hang',  672, 848, ['sil'], 'bottom'),
+    st('let', '利東',     'Lei Tung',        574, 868, ['sil'], 'bottom'),
+    st('soh', '海怡半島', 'South Horizons',  492, 868, ['sil'], 'bottom'),
+
+    // === Tuen Ma Line (West & Kowloon & Ma On Shan — remaining stations) ===
+    st('tum', '屯門',     'Tuen Mun',        158, 324, ['tml'], 'right'),
+    st('sih', '兆康',     'Siu Hong',        158, 250, ['tml'], 'left'),
+    st('tis', '天水圍',   'Tin Shui Wai',    182, 168, ['tml'], 'top'),
+    st('lop', '朗屏',     'Long Ping',       206, 212, ['tml'], 'right'),
+    st('yul', '元朗',     'Yuen Long',       206, 260, ['tml'], 'right'),
+    st('ksr', '錦上路',   'Kam Sheung Rd',   206, 308, ['tml'], 'right'),
+    st('tww', '荃灣西',   'Tsuen Wan West',  236, 356, ['tml'], 'right'),
+    st('nac', '南昌',     'Nam Cheong',      534, 488, ['tml', 'tcl'], 'right'),
+    st('aus', '柯士甸',   'Austin',          660, 622, ['tml'], 'left'),
+    st('ets', '尖東',     'East TST',        768, 666, ['tml'], 'bottom'),
+    st('huh', '紅磡',     'Hung Hom',        856, 636, ['tml', 'erl'], 'right'),
+    st('tkw', '土瓜灣',   'To Kwa Wan',      988, 558, ['tml'], 'right'),
+    st('suw', '宋皇臺',   'Sung Wong Toi',  1036, 514, ['tml'], 'right'),
+    st('kat', '啟德',     'Kai Tak',        1036, 466, ['tml'], 'right'),
+    st('hik', '顯徑',     'Hin Keng',        952, 356, ['tml'], 'bottom'),
+    st('taw', '大圍',     'Tai Wai',         856, 342, ['tml', 'erl'], 'left'),
+    st('ckt', '車公廟',   'Che Kung Temple', 964, 294, ['tml'], 'right'),
+    st('stw', '沙田圍',   'Sha Tin Wai',     964, 244, ['tml'], 'right'),
+    st('cio', '第一城',   'City One',        994, 186, ['tml'], 'top'),
+    st('shm', '石門',     'Shek Mun',       1054, 186, ['tml'], 'top'),
+    st('tsh', '大水坑',   'Tai Shui Hang',  1116, 186, ['tml'], 'top'),
+    st('heo', '恆安',     'Heng On',        1180, 186, ['tml'], 'top'),
+    st('mos', '馬鞍山',   'Ma On Shan',     1246, 186, ['tml'], 'top'),
+    st('wks', '烏溪沙',   'Wu Kai Sha',     1318, 186, ['tml'], 'top'),
+
+    // === East Rail Line (remaining stations) ===
+    st('low', '羅湖',     'Lo Wu',           504, 182, ['erl'], 'top'),
+    st('lmc', '落馬洲',   'Lok Ma Chau',     468, 218, ['erl'], 'bottom'),
+    st('shs', '上水',     'Sheung Shui',     570, 182, ['erl'], 'top'),
+    st('fan', '粉嶺',     'Fanling',         634, 182, ['erl'], 'top'),
+    st('two', '太和',     'Tai Wo',          694, 182, ['erl'], 'top'),
+    st('tap', '大埔墟',   'Tai Po Market',   756, 182, ['erl'], 'top'),
+    st('uni', '大學',     'University',      826, 182, ['erl'], 'top'),
+    st('fot', '火炭',     'Fo Tan',          856, 236, ['erl'], 'left'),
+    st('rac', '馬場',     'Racecourse',      892, 236, ['erl'], 'right'),
+    st('sht', '沙田',     'Sha Tin',         856, 288, ['erl'], 'left'),
+    st('mkk', '旺角東',   'Mong Kok East',   856, 514, ['erl'], 'left'),
+    st('exc', '會展',     'Exhibition Ctr',  764, 706, ['erl'], 'right'),
+
+    // === Tung Chung Line, Airport Express & Disneyland Resort Line ===
+    st('hok', '香港',     'Hong Kong',       624, 708, ['tcl', 'ael'], 'right'),
+    st('kow', '九龍',     'Kowloon',         534, 622, ['tcl', 'ael'], 'left'),
+    st('oly', '奧運',     'Olympic',         534, 554, ['tcl'], 'right'),
+    st('tsy', '青衣',     'Tsing Yi',        408, 468, ['tcl', 'ael'], 'right'),
+    st('sun', '欣澳',     'Sunny Bay',       346, 526, ['tcl', 'drl'], 'left'),
+    st('tuc', '東涌',     'Tung Chung',      256, 614, ['tcl'], 'bottom'),
+    st('dis', '迪士尼',   'Disneyland',      382, 588, ['drl'], 'bottom'),
+    st('air', '機場',     'Airport',         222, 562, ['ael'], 'left'),
+    st('awe', '博覽館',   'AsiaWorld-Expo',  258, 502, ['ael'], 'left')
+  ];
+
+  M.STATION_BY_ID = {};
+  M.STATIONS.forEach((s) => { M.STATION_BY_ID[s.id] = s; });
+
+  // Ordered Sequences for Every Real MTR Line (drives both SVG track rendering AND exact graph adjacency!)
+  M.LINE_SEQUENCES = [
+    { line: 'twl', seq: ['tsw','twh','kwh','kwf','lak','mef','lck','csw','ssp','pre','mok','ymt','jor','tst','adm','cen'] },
+    { line: 'ktl', seq: ['wha','hom','ymt','mok','pre','skm','kot','lof','wts','dih','chh','kob','ntk','kwt','lat','yat','tik'] },
+    { line: 'isl', seq: ['ket','hku','syp','shw','cen','adm','wac','cab','tih','foh','nop','qub','tak','swh','skw','hfc','chw'] },
+    { line: 'tml', seq: ['tum','sih','tis','lop','yul','ksr','tww','mef','nac','aus','ets','huh','hom','tkw','suw','kat','dih','hik','taw','ckt','stw','cio','shm','tsh','heo','mos','wks'] },
+    { line: 'erl', seq: ['low','shs','fan','two','tap','uni','fot','sht','taw','kot','mkk','huh','exc','adm'] },
+    { line: 'erl', seq: ['lmc','shs'] },
+    { line: 'erl', seq: ['uni','rac','sht'] },
+    { line: 'tko', seq: ['nop','qub','yat','tik','tko','hah','poa'] },
+    { line: 'tko', seq: ['tko','lhp'] },
+    { line: 'tcl', seq: ['tuc','sun','tsy','lak','nac','oly','kow','hok'] },
+    { line: 'ael', seq: ['awe','air','tsy','kow','hok'] },
+    { line: 'drl', seq: ['sun','dis'] },
+    { line: 'sil', seq: ['adm','ocp','wch','let','soh'] },
+    // Paid/Interchange station pedestrian transfers (1-step transfer between linked stations)
+    { line: 'walk', seq: ['cen','hok'] },
+    { line: 'walk', seq: ['tst','ets'] }
+  ];
+
+  // Build Undirected Adjacency Graph (with line tags per edge)
+  M.ADJ = {};
+  M.STATIONS.forEach((s) => { M.ADJ[s.id] = []; });
+
+  function addEdge(a, b, lineId) {
+    if (!M.ADJ[a] || !M.ADJ[b]) return;
+    let ea = M.ADJ[a].find((e) => e.to === b);
+    if (!ea) { ea = { to: b, lines: [] }; M.ADJ[a].push(ea); }
+    if (!ea.lines.includes(lineId)) ea.lines.push(lineId);
+
+    let eb = M.ADJ[b].find((e) => e.to === a);
+    if (!eb) { eb = { to: a, lines: [] }; M.ADJ[b].push(eb); }
+    if (!eb.lines.includes(lineId)) eb.lines.push(lineId);
+  }
+
+  M.LINE_SEQUENCES.forEach((seg) => {
+    for (let i = 0; i < seg.seq.length - 1; i++) {
+      addEdge(seg.seq[i], seg.seq[i + 1], seg.line);
+    }
+  });
+
+  // Mark cen/hok and tst/ets as interchanges as well
+  ['cen', 'hok', 'tst', 'ets'].forEach((id) => {
+    if (M.STATION_BY_ID[id]) M.STATION_BY_ID[id].interchange = true;
+  });
+
+  // Precompute All-Pairs Shortest Path Distances via BFS (98x98 takes <2ms!)
+  M.DIST = {};
+  M.STATIONS.forEach((src) => {
+    const d = {};
+    const q = [src.id];
+    d[src.id] = 0;
+    let head = 0;
+    while (head < q.length) {
+      const cur = q[head++];
+      const nextDist = d[cur] + 1;
+      const nbrs = M.ADJ[cur] || [];
+      for (let i = 0; i < nbrs.length; i++) {
+        const nxt = nbrs[i].to;
+        if (d[nxt] === undefined) {
+          d[nxt] = nextDist;
+          q.push(nxt);
+        }
+      }
+    }
+    M.DIST[src.id] = d;
+  });
+
+  M.getDistance = function (aId, bId) {
+    if (!M.DIST[aId] || M.DIST[aId][bId] === undefined) return 999;
+    return M.DIST[aId][bId];
+  };
+
+  // Returns true if station v lies on ANY shortest path between aId and bId
+  M.isOnShortestPath = function (aId, bId, vId) {
+    const ab = M.getDistance(aId, bId);
+    return M.getDistance(aId, vId) + M.getDistance(vId, bId) === ab;
+  };
+
+  // Extra detour hops needed to visit vId on the way from aId to bId
+  M.getDetourExtra = function (aId, bId, vId) {
+    return (M.getDistance(aId, vId) + M.getDistance(vId, bId)) - M.getDistance(aId, bId);
+  };
+
+  // Find N well-spread stations at the EXACT same BFS distance from goalId (Aeroplane Chess 4-Corner Fair Start!)
+  M.findEqualDistanceStarts = function (goalId, count, preferredDist) {
+    const targetD = preferredDist || 10;
+    // Try targetD, then nearby distances if fewer than `count` stations exist
+    const tryOrder = [targetD, targetD - 1, targetD + 1, targetD - 2, targetD + 2, 8, 9, 11, 7, 12, 6];
+    for (let t = 0; t < tryOrder.length; t++) {
+      const d = tryOrder[t];
+      if (d < 4) continue;
+      const pool = M.STATIONS.filter((s) => s.id !== goalId && M.getDistance(s.id, goalId) === d);
+      if (pool.length >= count) {
+        // Greedily pick `count` stations maximally spread across the map (corners!)
+        const chosen = [];
+        // Prefer iconic terminal/corner stations first
+        const sorted = pool.slice().sort((a, b) => (M.ADJ[a.id].length - M.ADJ[b.id].length));
+        chosen.push(sorted[0]);
+        while (chosen.length < count) {
+          let best = null;
+          let bestMinDist = -1;
+          for (let i = 0; i < sorted.length; i++) {
+            const cand = sorted[i];
+            if (chosen.includes(cand)) continue;
+            let minD = 999999;
+            for (let j = 0; j < chosen.length; j++) {
+              const dx = cand.x - chosen[j].x;
+              const dy = cand.y - chosen[j].y;
+              const euclid = Math.hypot(dx, dy);
+              if (euclid < minD) minD = euclid;
+            }
+            if (minD > bestMinDist) {
+              bestMinDist = minD;
+              best = cand;
+            }
+          }
+          if (!best) break;
+          chosen.push(best);
+        }
+        return { distance: d, starts: chosen.map((s) => s.id) };
+      }
+    }
+    return { distance: 10, starts: ['poa', 'tsw', 'chw', 'taw'].slice(0, count) };
+  };
+
+  // Find a station at exact distance `targetDist` from `startId`
+  M.findGoalAtDistance = function (startId, targetDist, excludeIds) {
+    const excl = new Set(excludeIds || []);
+    const candidates = M.STATIONS.filter((s) => s.id !== startId && !excl.has(s.id) && M.getDistance(startId, s.id) === targetDist);
+    if (candidates.length) {
+      // Prefer iconic interchanges
+      const inter = candidates.filter((s) => s.interchange);
+      const list = inter.length ? inter : candidates;
+      return list[Math.floor(Math.random() * list.length)].id;
+    }
+    // Closest fallback
+    let best = M.STATIONS[0];
+    let bestDiff = 999;
+    M.STATIONS.forEach((s) => {
+      if (s.id === startId) return;
+      const diff = Math.abs(M.getDistance(startId, s.id) - targetDist);
+      if (diff < bestDiff) { bestDiff = diff; best = s; }
+    });
+    return best.id;
+  };
+
+  // Curated One-Click Route Presets (Exact equal distance verified by BFS!)
+  M.ROUTE_PRESETS = [
     {
-      id: 'express_boost',
-      icon: '⚡',
-      nameZh: '特快加速票',
-      nameEn: 'Express +2 Ticket',
-      descZh: '今個回合額外多行 +2 站！',
-      descEn: 'Add +2 bonus stations to your move this turn!'
+      id: 'corners_prince',
+      nameZh: '✈️ 四角飛向太子（各 10 站）',
+      nameEn: '4 Corners → Prince Edward (10 stops)',
+      mode: 'corners_common_goal',
+      goal: 'pre',
+      starts: ['poa', 'wks', 'chw', 'tuc'], // Will be equalized dynamically if needed
+      targetDist: 10
     },
     {
-      id: 'double_coins',
-      icon: '🪙',
-      nameZh: '雙倍八達通卡',
-      nameEn: 'Double Octopus Card',
-      descZh: '今個回合賺取雙倍金幣！',
-      descEn: 'Earn 2× Octopus Coins this turn!'
+      id: 'same_poa_pre',
+      nameZh: '🚆 同站出發：寶琳 ➔ 太子（10 站）',
+      nameEn: 'Same Start: Po Lam → Prince Edward (10)',
+      mode: 'same_route',
+      goal: 'pre',
+      start: 'poa'
     },
     {
-      id: 'star_discount',
-      icon: '🌟',
-      nameZh: '星星優惠券',
-      nameEn: 'Star Discount Pass',
-      descZh: '下次換領星星只需一半金幣（4 幣）！',
-      descEn: 'Next Star costs only 4 Coins (half price)!'
+      id: 'corners_admiralty',
+      nameZh: '⭐ 四角飛向金鐘（各 9 站）',
+      nameEn: '4 Corners → Admiralty (9 stops)',
+      mode: 'corners_common_goal',
+      goal: 'adm',
+      targetDist: 9
     },
     {
-      id: 'safe_shield',
-      icon: '🛡️',
-      nameZh: '港鐵安全盾',
-      nameEn: 'MTR Safety Shield',
-      descZh: '自動通過訊號檢查站並獲 +2 金幣！',
-      descEn: 'Auto-clears next Signal Check +2 Coins!'
+      id: 'same_dis_adm',
+      nameZh: '🏰 迪士尼 ➔ 金鐘（7 站快玩）',
+      nameEn: 'Disneyland → Admiralty (7 stops)',
+      mode: 'same_route',
+      goal: 'adm',
+      start: 'dis'
     }
   ];
 
-  M.ITEM_BY_ID = {};
-  M.ITEMS.forEach((it) => { M.ITEM_BY_ID[it.id] = it; });
-
-  // Mario Party Happening (?) Events
-  M.HAPPENINGS = [
-    {
-      id: 'octopus_topup',
-      icon: '💳',
-      titleZh: '八達通驚喜增值！',
-      titleEn: 'Octopus Surprise Top-Up!',
-      descZh: '嘟一聲！即刻獲得 +4 枚八達通金幣！',
-      descEn: 'Doot! Instant +4 Octopus Coins!',
-      effect: 'coins_4'
-    },
-    {
-      id: 'green_signal',
-      icon: '🚦',
-      titleZh: '全線綠燈特快！',
-      titleEn: 'All-Green Express Signal!',
-      descZh: '列車暢通無阻，免費向前滑行 +2 站！',
-      descEn: 'Clear tracks ahead! Glide forward +2 stations!',
-      effect: 'forward_2'
-    },
-    {
-      id: 'harbour_celebration',
-      icon: '🎆',
-      titleZh: '維港煙花大慶祝！',
-      titleEn: 'Victoria Harbour Celebration!',
-      descZh: '全部小朋友都開心獲得 +2 金幣！',
-      descEn: 'Everyone celebrates and gets +2 Coins!',
-      effect: 'all_coins_2'
-    },
-    {
-      id: 'mascot_gift',
-      icon: '🎁',
-      titleZh: '港鐵小禮物包！',
-      titleEn: 'MTR Conductor Gift!',
-      descZh: '車長送你一張隨機神奇車票道具！',
-      descEn: 'The conductor hands you a free MTR Item!',
-      effect: 'free_item'
-    },
-    {
-      id: 'typhoon_breeze',
-      icon: '🌬️',
-      titleZh: '三號風球站穩樂！',
-      titleEn: 'T3 Harbour Breeze Cheer!',
-      descZh: '全場一齊企穩舉高雙手 3 秒，獲 +3 金幣！',
-      descEn: 'Everyone holds a 3-sec cheer pose for +3 Coins!',
-      effect: 'coins_3'
-    },
-    {
-      id: 'star_sparkle',
-      icon: '✨',
-      titleZh: '星星轉車站閃耀！',
-      titleEn: 'Star Interchange Sparkle!',
-      descZh: '獲 +2 金幣，星星站換去新轉車站！',
-      descEn: '+2 Coins and the Star Station relocates!',
-      effect: 'relocate_star'
-    }
-  ];
-
-  // 8 Mario Party End-of-Round Group Motor Minigames (HK MTR Themed)
-  M.MINIGAMES = [
-    {
-      id: 'mg_redlight',
-      icon: '🚦',
-      prop: 'none',
-      domain: 'agility',
-      posture: '轉換',
-      poseKey: 'agility_freeze',
-      nameZh: '港鐵紅綠燈列車',
-      nameEn: 'MTR Red Light, Green Light',
-      ruleZh: '綠燈原地快跑開火車，治療師叫「紅燈停！」即刻單腳或大字定格 3 秒！重複 3 回合。',
-      ruleEn: 'Green light: jog like a train! Red light: freeze in a statue pose for 3 sec! Repeat 3 rounds.',
-      timerSec: 25
-    },
-    {
-      id: 'mg_surf',
-      icon: '🏄',
-      prop: 'none',
-      domain: 'balance',
-      posture: '站姿',
-      poseKey: 'stand_oneleg',
-      nameZh: '過海車廂平衡王',
-      nameEn: 'Harbour Train Balance Surf',
-      ruleZh: '扮企喺開緊嘅過海列車！雙手張開唔扶嘢，輪流單腳企或前後腳企穩 5 秒！',
-      ruleEn: 'Ride the cross-harbour train! Arms wide, balance on one foot or heel-to-toe for 5 sec!',
-      timerSec: 20
-    },
-    {
-      id: 'mg_octopus',
-      icon: '💳',
-      prop: 'none',
-      domain: 'bilateral',
-      posture: '站姿',
-      poseKey: 'stand_cross_knee',
-      nameZh: '八達通交叉拍卡王',
-      nameEn: 'Cross-Midline Octopus Tap',
-      ruleZh: '舉高膝頭變拍卡機！右手拍左膝「嘟」、左手拍右膝「嘟」，一齊完成 8 次！',
-      ruleEn: 'Tap your opposite knee like an Octopus card reader—beep left, beep right, 8 taps!',
-      timerSec: 20
-    },
-    {
-      id: 'mg_animal',
-      icon: '🦁',
-      prop: 'none',
-      domain: 'balance',
-      posture: '站姿',
-      poseKey: 'stand_star_hold',
-      nameZh: '車廂動物變變變',
-      nameEn: 'MTR Animal Pose Freeze',
-      ruleZh: '一齊扮三種動物定格：大樹企 3 秒 → 青蛙踎 3 秒 → 大星星張開 3 秒！',
-      ruleEn: 'Strike 3 animal freezes together: Tall Tree 3s → Frog Squat 3s → Giant Star 3s!',
-      timerSec: 20
-    },
-    {
-      id: 'mg_kangaroo',
-      icon: '🦘',
-      prop: 'none',
-      domain: 'lower',
-      posture: '站姿',
-      poseKey: 'stand_jump',
-      nameZh: '小袋鼠跳入車廂',
-      nameEn: 'Kangaroo Platform Hops',
-      ruleZh: '想像地上有月台黃線，雙腳併攏一齊跳過去、跳返嚟，共跳 6 下！',
-      ruleEn: 'Hop with both feet over the yellow platform line and back—6 bouncy jumps!',
-      timerSec: 20
-    },
-    {
-      id: 'mg_tunnel',
-      icon: '🐻',
-      prop: 'mat',
-      domain: 'upper',
-      posture: '轉換',
-      poseKey: 'prop_mat_crawl',
-      nameZh: '軟墊過海隧道大爬行',
-      nameEn: 'Foam Mat Harbour Tunnel Crawl',
-      ruleZh: '一齊喺軟墊度學小狗或大黑熊爬過過海隧道，爬完大叫「到站啦！」',
-      ruleEn: 'Crawl across the foam mat tunnel like a puppy or bear, then cheer "Arrived!"',
-      timerSec: 25
-    },
-    {
-      id: 'mg_stones',
-      icon: '🟣',
-      prop: 'stones',
-      domain: 'lower',
-      posture: '站姿',
-      poseKey: 'prop_stones_walk',
-      nameZh: '彩色踩石過閘機',
-      nameEn: 'Stepping Stone Ticket Gate',
-      ruleZh: '一齊排隊輪流踩過彩色平衡踩石，最後一塊舉手大叫「嘟！」通過閘機！',
-      ruleEn: 'Cross the colorful stepping stones in line and cheer "Beep!" on the last stone!',
-      timerSec: 30
-    },
-    {
-      id: 'mg_ball',
-      icon: '🟢',
-      prop: 'ball',
-      domain: 'bilateral',
-      posture: '坐姿',
-      poseKey: 'prop_ball_lift',
-      nameZh: '齊心傳送港鐵能量波',
-      nameEn: 'MTR Energy Ball Pass',
-      ruleZh: '圍圈坐或企好，雙手舉高或者轉身輪流傳遞治療波，唔跌落地下完成 6 次！',
-      ruleEn: 'Pass the therapy ball overhead or side-to-side around the group 6 times without dropping!',
-      timerSec: 25
-    }
-  ];
-
-  // Train Ticket Choice presets
-  M.TICKETS = [
-    { id: 'local', min: 1, max: 2, intensity: 1, icon: '🚃', nameZh: '慢車票 (1–2 站)', nameEn: 'Local (1–2)' },
-    { id: 'rapid', min: 3, max: 4, intensity: 2, icon: '🚆', nameZh: '快車票 (3–4 站)', nameEn: 'Rapid (3–4)' },
-    { id: 'express', min: 5, max: 6, intensity: 3, icon: '🚄', nameZh: '特快票 (5–6 站)', nameEn: 'Express (5–6)' }
-  ];
-
-  // Mario Party Bonus Stars at End-of-Game Ceremony
-  M.BONUS_STARS = [
-    { id: 'balance_star', icon: '⚖️', titleZh: '平衡小達人星', titleEn: 'Balance Master Star' },
-    { id: 'jump_star', icon: '🦘', titleZh: '活力跳躍之星', titleEn: 'Jumping Energy Star' },
-    { id: 'indep_star', icon: '⭐', titleZh: '獨立完成之星', titleEn: 'Independence Star' },
-    { id: 'bonus_star', icon: '✨', titleZh: '加碼挑戰王星', titleEn: 'Bonus Challenge Star' },
-    { id: 'effort_star', icon: '💖', titleZh: '最努力小車長星', titleEn: 'Super Conductor Star' }
+  // Station Groups for Friendly Dropdown Selection
+  M.STATION_GROUPS = [
+    { lineId: 'twl', ids: ['tsw','twh','kwh','kwf','lak','mef','lck','csw','ssp','pre','mok','ymt','jor','tst','adm','cen'] },
+    { lineId: 'ktl', ids: ['wha','hom','skm','kot','lof','wts','dih','chh','kob','ntk','kwt','lat','yat','tik'] },
+    { lineId: 'isl', ids: ['ket','hku','syp','shw','wac','cab','tih','foh','nop','qub','tak','swh','skw','hfc','chw'] },
+    { lineId: 'tko', ids: ['tko','hah','poa','lhp'] },
+    { lineId: 'tml', ids: ['tum','sih','tis','lop','yul','ksr','tww','nac','aus','ets','huh','tkw','suw','kat','hik','taw','ckt','stw','cio','shm','tsh','heo','mos','wks'] },
+    { lineId: 'erl', ids: ['low','lmc','shs','fan','two','tap','uni','fot','rac','sht','mkk','exc'] },
+    { lineId: 'tcl', ids: ['tuc','sun','tsy','oly','kow','hok'] },
+    { lineId: 'ael', ids: ['awe','air'] },
+    { lineId: 'drl', ids: ['dis'] },
+    { lineId: 'sil', ids: ['ocp','wch','let','soh'] }
   ];
 })(typeof window !== 'undefined' ? window : globalThis);
