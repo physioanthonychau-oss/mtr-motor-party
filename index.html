@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b2545" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MTR派對" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>港鐵大肌肉派對 · MTR Motor Party</title>
+  <link rel="manifest" href="manifest.json?v=1" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=1" />
+  <link rel="icon" type="image/png" href="assets/icons/apple-touch-icon.png?v=1" />
+  <link rel="stylesheet" href="css/styles.css?v=2" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header Bar -->
+    <header class="topbar" id="topbar">
+      <div class="brand">
+        <span class="mtr-logo-mark" aria-hidden="true">M</span>
+        <div class="brand-text">
+          <h1 class="brand-title">港鐵大肌肉派對</h1>
+          <span class="brand-sub">MTR Motor Party · Pediatric PT</span>
+        </div>
+      </div>
+
+      <nav class="desktop-nav" aria-label="Main Navigation">
+        <button type="button" class="nav-pill active" data-tab="setup" id="nav-setup">🎛️ <span>設定 Setup</span></button>
+        <button type="button" class="nav-pill" data-tab="play" id="nav-play">🚆 <span>出發 Play</span></button>
+        <button type="button" class="nav-pill" data-tab="library" id="nav-library">📚 <span>運動庫 Library</span></button>
+        <button type="button" class="nav-pill" data-tab="summary" id="nav-summary">📋 <span>紀錄 Notes</span></button>
+      </nav>
+
+      <div class="header-controls">
+        <button type="button" class="icon-chip" id="btn-lang" title="Switch Language">雙語</button>
+        <button type="button" class="icon-chip" id="btn-gender" title="Boy / Girl Model">👦</button>
+        <button type="button" class="icon-chip active" id="btn-sfx" title="Toggle SFX">🔊</button>
+        <button type="button" class="icon-chip" id="btn-bgm" title="Toggle BGM">🎵</button>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Content -->
+    <main class="main-container" id="main-content">
+      <!-- Rendered by js/ui.js -->
+    </main>
+
+    <!-- Frosted-Glass Phone Bottom Tab Bar -->
+    <nav class="mobile-tabbar" id="mobile-tabbar" aria-label="Mobile Navigation">
+      <button type="button" class="tab-item active" data-tab="setup">
+        <span class="tab-ico">🎛️</span>
+        <span class="tab-lbl">設定</span>
+      </button>
+      <button type="button" class="tab-item" data-tab="play">
+        <span class="tab-ico">🚆</span>
+        <span class="tab-lbl">遊戲</span>
+      </button>
+      <button type="button" class="tab-item" data-tab="library">
+        <span class="tab-ico">📚</span>
+        <span class="tab-lbl">運動庫</span>
+      </button>
+      <button type="button" class="tab-item" data-tab="summary">
+        <span class="tab-ico">📋</span>
+        <span class="tab-lbl">紀錄</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal / Bottom Sheet Container -->
+  <div id="modal-root" class="modal-root hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- Hidden File Input for Local Clinic Photo Upload -->
+  <input type="file" id="clinic-photo-input" accept="image/*" class="sr-only" />
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Scripts (Zero-Build Static Architecture) -->
+  <script src="js/data/exercises.js?v=1"></script>
+  <script src="js/data/mtrData.js?v=1"></script>
+  <script src="js/storage.js?v=1"></script>
+  <script src="js/stickFigure.js?v=1"></script>
+  <script src="js/audio.js?v=1"></script>
+  <script src="js/engine.js?v=1"></script>
+  <script src="js/ui.js?v=1"></script>
+</body>
+</html>

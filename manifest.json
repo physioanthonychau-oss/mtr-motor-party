@@ -1,0 +1,23 @@
+{
+  "name": "港鐵大肌肉派對 MTR Motor Party",
+  "short_name": "MTR派對",
+  "description": "Hong Kong MTR themed pediatric physiotherapy gross motor board game inspired by Mario Party & Aeroplane Chess.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f0f7ff",
+  "theme_color": "#0b2545",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "assets/icons/apple-touch-icon.png?v=1",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-512.png?v=1",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
