@@ -993,7 +993,7 @@
           <div>
             <h2 class="section-title" style="margin:0;">📚 ${bi('160 項大肌肉運動資料庫', '160-Exercise Gross Motor Library')}</h2>
             <p style="margin:4px 0 0;font-size:0.82rem;color:#475569;">
-              ${bi(`120 無器材（已載入 ${artCount}/120 標準${ui.gender === 'girl' ? '女孩' : '男孩'}插畫）+ 40 診所器材 · 本機已上傳 ${photoCount} 張診所示範照`, `120 Prop-Free (${artCount}/120 standardized ${ui.gender} illustrations) + 40 Clinic Props · ${photoCount} local clinic photos`)}
+              ${bi(`已載入 ${artCount}/160 標準${ui.gender === 'girl' ? '女孩' : '男孩'}插畫（120 無器材 + 40 診所器材）· 本機已上傳 ${photoCount} 張診所示範照`, `${artCount}/160 standardized ${ui.gender} illustrations (120 Prop-Free + 40 Clinic Props) · ${photoCount} local clinic photos`)}
             </p>
           </div>
           <button type="button" class="mini-pill-btn" id="btn-lib-gender">

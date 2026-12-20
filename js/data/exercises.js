@@ -740,7 +740,7 @@
       '挑戰單腳從一塊踩石跳去下一塊唔落水！', 'Hop stone to stone on one leg—do not touch the water!', 'prop_stones_walk')
   ];
 
-  G.EXERCISE_ART_VERSION = '2';
+  G.EXERCISE_ART_VERSION = '3';
   G.EXERCISE_ART_MANIFEST = {
     'L1-01': { boy: true, girl: true, layout: 'square' },
     'L1-02': { boy: true, girl: true, layout: 'square' },
@@ -861,7 +861,47 @@
     'L4-27': { boy: true, girl: true, layout: 'wide' },
     'L4-28': { boy: true, girl: true, layout: 'square' },
     'L4-29': { boy: true, girl: true, layout: 'square' },
-    'L4-30': { boy: true, girl: true, layout: 'wide' }
+    'L4-30': { boy: true, girl: true, layout: 'wide' },
+    'P1-01': { boy: true, girl: true, layout: 'square' },
+    'P1-02': { boy: true, girl: true, layout: 'wide' },
+    'P1-03': { boy: true, girl: true, layout: 'square' },
+    'P1-04': { boy: true, girl: true, layout: 'square' },
+    'P1-05': { boy: true, girl: true, layout: 'wide' },
+    'P1-06': { boy: true, girl: true, layout: 'square' },
+    'P1-07': { boy: true, girl: true, layout: 'square' },
+    'P1-08': { boy: true, girl: true, layout: 'square' },
+    'P1-09': { boy: true, girl: true, layout: 'square' },
+    'P1-10': { boy: true, girl: true, layout: 'square' },
+    'P2-01': { boy: true, girl: true, layout: 'square' },
+    'P2-02': { boy: true, girl: true, layout: 'square' },
+    'P2-03': { boy: true, girl: true, layout: 'square' },
+    'P2-04': { boy: true, girl: true, layout: 'square' },
+    'P2-05': { boy: true, girl: true, layout: 'square' },
+    'P2-06': { boy: true, girl: true, layout: 'square' },
+    'P2-07': { boy: true, girl: true, layout: 'square' },
+    'P2-08': { boy: true, girl: true, layout: 'wide' },
+    'P2-09': { boy: true, girl: true, layout: 'square' },
+    'P2-10': { boy: true, girl: true, layout: 'wide' },
+    'P3-01': { boy: true, girl: true, layout: 'square' },
+    'P3-02': { boy: true, girl: true, layout: 'square' },
+    'P3-03': { boy: true, girl: true, layout: 'square' },
+    'P3-04': { boy: true, girl: true, layout: 'square' },
+    'P3-05': { boy: true, girl: true, layout: 'square' },
+    'P3-06': { boy: true, girl: true, layout: 'square' },
+    'P3-07': { boy: true, girl: true, layout: 'square' },
+    'P3-08': { boy: true, girl: true, layout: 'square' },
+    'P3-09': { boy: true, girl: true, layout: 'square' },
+    'P3-10': { boy: true, girl: true, layout: 'square' },
+    'P4-01': { boy: true, girl: true, layout: 'square' },
+    'P4-02': { boy: true, girl: true, layout: 'wide' },
+    'P4-03': { boy: true, girl: true, layout: 'square' },
+    'P4-04': { boy: true, girl: true, layout: 'wide' },
+    'P4-05': { boy: true, girl: true, layout: 'wide' },
+    'P4-06': { boy: true, girl: true, layout: 'square' },
+    'P4-07': { boy: true, girl: true, layout: 'square' },
+    'P4-08': { boy: true, girl: true, layout: 'wide' },
+    'P4-09': { boy: true, girl: true, layout: 'square' },
+    'P4-10': { boy: true, girl: true, layout: 'square' }
   };
 
   G.getExerciseArt = function (exerciseId, preferredGender) {
