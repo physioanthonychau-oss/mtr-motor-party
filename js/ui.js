@@ -29,6 +29,7 @@
     },
     game: null,
     selectedStationId: null,
+    mapZoomed: false,
     isRollingDice: false,
     diceFace: '🎲',
     modalForceStick: false,
@@ -91,166 +92,299 @@
     return (G.EXERCISES || []).filter((e) => set.has(e.prop || 'none')).length;
   }
 
-  // ==================== SVG HK MTR BOARD RENDERER ====================
+  // ==================== OFFICIAL HK MTR SYSTEM MAP SVG RENDERER ====================
   function renderMtrBoardSvg(state) {
     const stations = M.STATIONS;
     const starId = state.starStationId;
+    const active = E.getActivePlayer(state);
 
-    // 1. Track loop outline connecting all 28 stations
-    const loopPoints = stations.map((s) => `${s.x},${s.y}`).join(' ');
+    // 1. Highlight next 1..6 reachable stations when active player is about to roll (helps 3-6yo count!)
+    const previewMap = {};
+    if (state.phase === 'await_roll' && active) {
+      for (let step = 1; step <= 6; step++) {
+        const sid = (active.stationId + step) % stations.length;
+        previewMap[sid] = step;
+      }
+    }
 
-    // 2. Cross-Harbour Express Shortcut Dotted Lines (Aeroplane Chess signature!)
+    // 2. Highlight recent movement trail
+    const trailIds = new Set(state.phase === 'turn_resolved' && state.lastPath ? state.lastPath : []);
+
+    // 3. Aeroplane Chess Cross-Harbour Express Shortcut Curves (subtle dashed overlay)
     const shortcutsSvg = stations
       .filter((s) => s.type === 'shortcut')
       .map((s) => {
         const dest = stations[s.shortcutTo];
         const line = M.LINE_BY_ID[s.shortcutLine];
-        // Slight curve around center hub
-        const mx = (s.x + dest.x) / 2 + (s.id === 4 ? 36 : s.id === 11 ? 0 : s.id === 18 ? -36 : 0);
-        const my = (s.y + dest.y) / 2 + (s.id === 11 ? 30 : s.id === 25 ? -30 : 0);
+        const mx = (s.x + dest.x) / 2;
+        const my = (s.y + dest.y) / 2 - 42;
         return `
           <path d="M ${s.x} ${s.y} Q ${mx} ${my} ${dest.x} ${dest.y}"
-                fill="none" stroke="${line.color}" stroke-width="5"
-                stroke-dasharray="10 8" stroke-linecap="round" opacity="0.58"/>
+                fill="none" stroke="${line.color}" stroke-width="3.5"
+                stroke-dasharray="9 7" stroke-linecap="round" opacity="0.48"/>
         `;
       }).join('');
 
-    // 3. 4 Aeroplane-Chess Corner MTR Depots
-    const depotsSvg = M.LINES.map((line) => {
-      const startSt = stations[line.startStation];
-      return `
-        <line x1="${line.depotX}" y1="${line.depotY}" x2="${startSt.x}" y2="${startSt.y}"
-              stroke="${line.color}" stroke-width="5" stroke-dasharray="5 5" opacity="0.7"/>
-        <g transform="translate(${line.depotX}, ${line.depotY})">
-          <rect x="-42" y="-26" width="84" height="52" rx="14" fill="${line.softBg}" stroke="${line.color}" stroke-width="3"/>
-          <text x="0" y="-4" text-anchor="middle" font-size="12" font-weight="900" fill="${line.dark}">${line.shortZh}車廠</text>
-          <text x="0" y="13" text-anchor="middle" font-size="10" font-weight="700" fill="${line.color}">${line.code} Depot</text>
-        </g>
-      `;
-    }).join('');
-
-    // 4. Station nodes with bilingual labels & space badges
+    // 4. All 32 Playable Stations with authentic MTR capsules/nodes + bilingual labels + Aeroplane Chess ring colors
     const stationsSvg = stations.map((s) => {
       const isStar = s.id === starId;
       const isSelected = ui.selectedStationId === s.id;
+      const isTrail = trailIds.has(s.id);
+      const stepPreview = previewMap[s.id];
       const space = M.SPACE_TYPES[s.type] || M.SPACE_TYPES.coin;
       const line = M.LINE_BY_ID[s.lineId];
 
-      // Position station name cleanly outside/inside the ring without collisions
+      // Position station name cleanly according to its real MTR map side
       let lblX = s.x;
       let lblY = s.y;
       let anchor = 'middle';
-      if (s.edge === 'top') { lblY = s.y - 28; }
-      else if (s.edge === 'bottom') { lblY = s.y + 38; }
-      else if (s.edge === 'right') { lblX = s.x - 28; lblY = s.y + 4; anchor = 'end'; }
-      else if (s.edge === 'left') { lblX = s.x + 28; lblY = s.y + 4; anchor = 'start'; }
-
-      const subLblY = s.edge === 'top' ? lblY - 12 : (s.edge === 'bottom' ? lblY + 13 : lblY + 13);
+      let subY = s.y;
+      switch (s.lblPos) {
+        case 'top':
+          lblY = s.y - 23; subY = lblY - 12; anchor = 'middle'; break;
+        case 'bottom':
+          lblY = s.y + 30; subY = lblY + 12; anchor = 'middle'; break;
+        case 'left':
+          lblX = s.x - 22; lblY = s.y - 1; subY = lblY + 12; anchor = 'end'; break;
+        case 'right':
+          lblX = s.x + 22; lblY = s.y - 1; subY = lblY + 12; anchor = 'start'; break;
+        case 'tl':
+          lblX = s.x - 16; lblY = s.y - 18; subY = lblY - 11; anchor = 'end'; break;
+        default:
+          lblY = s.y - 22; subY = lblY - 12; anchor = 'middle';
+      }
 
       const starHalo = isStar ? `
         <circle cx="${s.x}" cy="${s.y}" r="28" fill="#fef08a" stroke="#eab308" stroke-width="3.5" class="star-pulse-ring"/>
-        <text x="${s.x}" y="${s.y - 22}" text-anchor="middle" font-size="20">⭐</text>
+        <text x="${s.x}" y="${s.y - 24}" text-anchor="middle" font-size="22">⭐</text>
       ` : '';
 
-      const spaceBadge = s.type !== 'coin'
-        ? `<text x="${s.x}" y="${s.y + 5}" text-anchor="middle" font-size="13">${space.icon}</text>`
-        : `<circle cx="${s.x}" cy="${s.y}" r="6" fill="${line.color}" opacity="0.85"/>`;
+      const previewHalo = stepPreview ? `
+        <circle cx="${s.x}" cy="${s.y}" r="20" fill="${M.LINE_BY_ID[active.lineId].color}" opacity="0.16"/>
+        <circle cx="${s.x + 13}" cy="${s.y - 13}" r="9" fill="#0b2545" stroke="#fff" stroke-width="1.5"/>
+        <text x="${s.x + 13}" y="${s.y - 9.5}" text-anchor="middle" font-size="9.5" font-weight="900" fill="#facc15">${stepPreview}</text>
+      ` : '';
+
+      const trailHalo = isTrail ? `<circle cx="${s.x}" cy="${s.y}" r="21" fill="#fde047" opacity="0.45"/>` : '';
+
+      const nodeRadius = isStar ? 16 : (s.interchange ? 14 : 12);
+      const innerIcon = s.type !== 'coin'
+        ? `<text x="${s.x}" y="${s.y + 4.5}" text-anchor="middle" font-size="11.5">${space.icon}</text>`
+        : `<circle cx="${s.x}" cy="${s.y}" r="4.8" fill="${line.color}"/>`;
 
       return `
         <g class="station-node" data-station-id="${s.id}">
+          ${trailHalo}
+          ${previewHalo}
           ${starHalo}
-          <circle class="st-ring" cx="${s.x}" cy="${s.y}" r="${isStar ? 18 : 16}"
+          <circle class="st-ring" cx="${s.x}" cy="${s.y}" r="${nodeRadius}"
                   fill="${isStar ? '#fef9c3' : '#ffffff'}"
                   stroke="${isSelected ? '#0b2545' : line.color}"
-                  stroke-width="${isSelected ? 5 : 4}"/>
-          ${spaceBadge}
-          <text x="${lblX}" y="${lblY}" text-anchor="${anchor}" font-size="12.5" font-weight="900" fill="#0f172a">${esc(s.zh)}</text>
-          <text x="${lblX}" y="${subLblY}" text-anchor="${anchor}" font-size="9.5" font-weight="700" fill="#475569">${esc(s.en)}</text>
+                  stroke-width="${isSelected ? 4.8 : 3.6}"/>
+          ${innerIcon}
+          <text x="${lblX}" y="${lblY}" text-anchor="${anchor}" font-size="12.5" font-weight="900" fill="#0b2545">${esc(s.zh)}</text>
+          <text x="${lblX}" y="${subY}" text-anchor="${anchor}" font-size="9.5" font-weight="700" fill="#475569">${esc(s.en)}</text>
         </g>
       `;
     }).join('');
 
-    // 5. Train Tokens (neatly offset when multiple trains share a station)
+    // 5. XL Animated Character Pin Tokens — huge, crystal-clear so 3-6yo kids immediately spot themselves!
     const byStation = {};
     state.players.forEach((p) => {
-      const key = p.inDepot ? `depot_${p.lineId}` : `st_${p.stationId}`;
+      const key = `st_${p.stationId}`;
       byStation[key] = byStation[key] || [];
       byStation[key].push(p);
     });
 
-    const offsets = [
-      [0, -18], [18, 6], [-18, 6], [0, 20]
+    // Wide fan offsets when multiple big characters share a station
+    const shareOffsets = [
+      [-34, 0], [34, 0], [0, -34], [0, 34]
     ];
 
-    const trainsSvg = state.players.map((p) => {
+    // Sort so active player ALWAYS renders last (on top of everyone else!)
+    const orderedPlayers = state.players.slice().sort((a, b) => {
+      const aAct = a.id === active.id ? 1 : 0;
+      const bAct = b.id === active.id ? 1 : 0;
+      return aAct - bAct;
+    });
+
+    const trainsSvg = orderedPlayers.map((p) => {
       const line = M.LINE_BY_ID[p.lineId];
-      const key = p.inDepot ? `depot_${p.lineId}` : `st_${p.stationId}`;
-      const group = byStation[key] || [p];
+      const st = stations[p.stationId];
+      const group = byStation[`st_${p.stationId}`] || [p];
       const slot = group.indexOf(p);
-      let tx, ty;
-      if (p.inDepot) {
-        tx = line.depotX + (line.depotX < 460 ? 22 : -22);
-        ty = line.depotY + (line.depotY < 340 ? 28 : -28);
-      } else {
-        const st = stations[p.stationId];
-        const off = group.length === 1 ? [0, -2] : offsets[slot % offsets.length];
-        tx = st.x + off[0];
-        ty = st.y + off[1];
-      }
-      const isActive = state.players[state.currentPlayerIndex].id === p.id;
+      const off = group.length === 1 ? [0, 0] : shareOffsets[slot % shareOffsets.length];
+      const tx = st.x + off[0];
+      const ty = st.y + off[1];
+      const isActive = p.id === active.id && state.phase !== 'game_over';
+      const shortName = p.name.length > 7 ? p.name.slice(0, 7) : p.name;
+
+      // Pin sits anchored right onto the station dot, with huge 28px avatar head floating above!
       return `
-        <g class="train-token-g" transform="translate(${tx}, ${ty})">
-          ${isActive ? `<circle cx="0" cy="0" r="22" fill="${line.color}" opacity="0.24" class="star-pulse-ring"/>` : ''}
-          <circle cx="0" cy="0" r="15" fill="${line.color}" stroke="#ffffff" stroke-width="3"/>
-          <text x="0" y="4" text-anchor="middle" font-size="13">${line.trainIcon}</text>
-          <rect x="-15" y="12" width="30" height="14" rx="7" fill="#0b2545" stroke="#fff" stroke-width="1.5"/>
-          <text x="0" y="22" text-anchor="middle" font-size="9" font-weight="900" fill="#fff">${esc(p.id)}</text>
+        <g class="train-token-g ${isActive ? 'is-active-token' : ''}" transform="translate(${tx}, ${ty})">
+          ${isActive ? `
+            <circle cx="0" cy="0" r="46" fill="${line.color}" opacity="0.16" class="radar-ring-outer"/>
+            <circle cx="0" cy="0" r="32" fill="${line.color}" opacity="0.26" class="radar-ring-inner"/>
+          ` : ''}
+          <g class="${isActive ? 'active-token-bounce' : ''}" filter="url(#tokenShadow)">
+            ${isActive ? `
+              <!-- Bright floating YOU pointer callout above active child's character -->
+              <rect x="-42" y="-96" width="84" height="23" rx="11.5" fill="#facc15" stroke="#0b2545" stroke-width="2.5"/>
+              <text x="0" y="-80.5" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0b2545">▼ ${ui.lang === 'en' ? 'YOU!' : '我喺度!'}</text>
+            ` : ''}
+            <!-- Teardrop Pin Pointer anchored cleanly at (0,0) -->
+            <path d="M 0 -2 L -14 -24 A 27 27 0 1 1 14 -24 Z"
+                  fill="${line.color}" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/>
+            <!-- Bright inner circle behind giant mascot emoji -->
+            <circle cx="0" cy="-42" r="22" fill="#ffffff" opacity="0.95"/>
+            <text x="0" y="-32" text-anchor="middle" font-size="29">${line.charEmoji}</text>
+            <!-- Bold Name Badge Pill -->
+            <rect x="-36" y="-12" width="72" height="20" rx="10" fill="#0b2545" stroke="#ffffff" stroke-width="2.2"/>
+            <text x="0" y="1.5" text-anchor="middle" font-size="10.5" font-weight="900" fill="#ffffff">${esc(shortName)}</text>
+          </g>
         </g>
       `;
     }).join('');
 
     const starSt = stations[starId];
-    const modeLabel = state.config.mode === 'coop'
-      ? `🤝 合作星星 ${state.teamStars}/${state.config.coopStarGoal}`
-      : `🏁 第 ${state.round}/${state.config.maxRounds} 回合`;
+    const modeHeader = state.config.mode === 'coop'
+      ? `🤝 團隊星星 ${state.teamStars}/${state.config.coopStarGoal} · ⭐ ${starSt.zh} ${starSt.en}`
+      : `🏁 第 ${state.round}/${state.config.maxRounds} 回合 · ⭐ 星星站：${starSt.zh} ${starSt.en}`;
 
     return `
-      <svg viewBox="0 0 920 680" class="mtr-board-svg" role="img" aria-label="HK MTR Motor Party Board">
+      <svg viewBox="0 0 1120 720" class="mtr-board-svg ${ui.mapZoomed ? 'is-zoomed' : ''}" role="img" aria-label="Official Hong Kong MTR System Map Board">
         <defs>
-          <linearGradient id="harbourGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stop-color="#bae6fd" stop-opacity="0.45"/>
-            <stop offset="50%" stop-color="#7dd3fc" stop-opacity="0.62"/>
-            <stop offset="100%" stop-color="#bae6fd" stop-opacity="0.45"/>
-          </linearGradient>
+          <filter id="tokenShadow" x="-40%" y="-40%" width="180%" height="180%">
+            <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0b2545" flood-opacity="0.34"/>
+          </filter>
         </defs>
 
-        <!-- Stylized Victoria Harbour Ribbon -->
-        <path d="M 120 320 Q 300 280 460 326 T 800 320 L 800 385 Q 620 420 460 378 T 120 385 Z" fill="url(#harbourGrad)"/>
-        <text x="460" y="414" text-anchor="middle" font-size="12" font-weight="800" fill="#0369a1" opacity="0.8">🌊 維多利亞港 VICTORIA HARBOUR 🌊</text>
+        <!-- Ocean Background (Official MTR Sea Blue) -->
+        <rect x="0" y="0" width="1120" height="720" fill="#bfe3f7"/>
 
-        <!-- Main MTR Circuit Track Background -->
-        <polygon points="${loopPoints}" fill="none" stroke="#e2e8f0" stroke-width="18" stroke-linejoin="round"/>
-        <polygon points="${loopPoints}" fill="none" stroke="#0b2545" stroke-width="6" stroke-linejoin="round" opacity="0.25"/>
+        <!-- Official MTR Top Navy Banner -->
+        <rect x="0" y="0" width="1120" height="46" fill="#0b2545"/>
+        <text x="24" y="31" font-size="22" font-weight="900" fill="#ffffff" letter-spacing="2">港鐵路綫圖</text>
+        <text x="166" y="30" font-size="18" font-weight="700" fill="#bae6fd">MTR system map</text>
+        <rect x="650" y="8" width="448" height="30" rx="15" fill="#163a66" stroke="#facc15" stroke-width="2"/>
+        <text x="874" y="28" text-anchor="middle" font-size="13.5" font-weight="900" fill="#facc15">${esc(modeHeader)}</text>
+
+        <!-- ========== AUTHENTIC HONG KONG GEOGRAPHY (Matching Official MTR Map) ========== -->
+        <!-- Shenzhen / Mainland Grey Band (Top-Left) -->
+        <path d="M 185 46 L 435 46 L 455 110 L 380 155 L 285 150 L 210 112 Z" fill="#e2e8f0"/>
+        <text x="278" y="96" text-anchor="middle" font-size="14" font-weight="800" fill="#94a3b8">深圳 Shenzhen</text>
+
+        <!-- New Territories & Kowloon Main Landmass -->
+        <path d="M 78 92 L 218 92 L 296 146 L 410 146 L 470 96 L 635 96 L 700 184 L 732 162 L 788 106 L 1066 106 L 1066 226 L 970 250 L 976 306 L 1068 306 L 1068 518 L 930 518 L 882 462 L 856 432 L 872 370 L 826 394 L 788 446 L 736 490 L 656 520 L 538 524 L 460 486 L 414 404 L 354 348 L 154 348 L 122 292 L 78 292 Z"
+              fill="#ffffff" stroke="#a6d4ee" stroke-width="2"/>
+
+        <!-- Lantau Island (Bottom-Left) -->
+        <path d="M 96 470 L 180 398 L 286 382 L 324 416 L 328 506 L 236 558 L 138 564 L 96 520 Z"
+              fill="#ffffff" stroke="#a6d4ee" stroke-width="2"/>
+
+        <!-- Hong Kong Island (Bottom Center-Right) -->
+        <path d="M 244 574 L 330 554 L 548 548 L 788 552 L 960 550 L 1066 610 L 1066 694 L 948 696 L 866 666 L 760 694 L 532 694 L 456 648 L 418 700 L 348 700 L 348 652 L 244 624 Z"
+              fill="#ffffff" stroke="#a6d4ee" stroke-width="2"/>
+
+        <!-- Subtle Region Watermarks (Exact Official MTR Style) -->
+        <text x="530" y="214" text-anchor="middle" font-size="16" font-weight="800" fill="#cbd5e1">新界 New Territories</text>
+        <text x="730" y="388" text-anchor="middle" font-size="15" font-weight="800" fill="#cbd5e1">九龍 Kowloon</text>
+        <text x="752" y="646" text-anchor="middle" font-size="16" font-weight="800" fill="#cbd5e1">港島 Hong Kong Island</text>
+        <text x="148" y="544" text-anchor="middle" font-size="14" font-weight="800" fill="#94a3b8">大嶼山 Lantau</text>
+
+        <!-- ========== ALL 10 OFFICIAL HONG KONG MTR LINES ========== -->
+        <!-- High Speed Rail (Grey) to West Kowloon -->
+        <path d="M 304 46 L 304 206 Q 304 226 324 226 L 448 226 Q 468 226 468 246 L 468 476"
+              fill="none" stroke="#94a3b8" stroke-width="5" stroke-linejoin="round" opacity="0.65"/>
+
+        <!-- Light Rail (Gold Accent in Tuen Mun / Tin Shui Wai) -->
+        <path d="M 104 128 L 138 128 L 138 258 L 104 258 Z M 104 188 L 138 188"
+              fill="none" stroke="#d4a017" stroke-width="3.5" stroke-linejoin="round" opacity="0.8"/>
+
+        <!-- 🟤 Tuen Ma Line (#9A3B26): Tuen Mun -> Tsuen Wan West -> Mei Foo -> Nam Cheong -> Austin -> Hung Hom -> Kai Tak -> Diamond Hill -> Tai Wai -> Wu Kai Sha -->
+        <path d="M 134 246 L 134 148 Q 134 130 150 130 Q 166 130 166 148 L 166 244 Q 166 262 188 262 L 396 262 Q 418 262 418 286 L 418 316 L 404 382 L 504 484 L 580 502 L 664 492 L 732 454 L 816 378 L 816 282 Q 816 262 798 262 L 686 262 Q 664 262 664 256 L 664 242 Q 664 228 682 228 L 724 228 Q 742 228 742 208 L 742 150 Q 742 132 764 132 L 1034 132"
+              fill="none" stroke="#9A3B26" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- 🩵 East Rail Line (#53B7E8): Lo Wu / Sheung Shui -> Sha Tin -> Tai Wai -> Kowloon Tong -> Hung Hom -> Exhibition Centre -> Admiralty -->
+        <path d="M 382 132 L 642 132 Q 664 132 664 154 L 664 492 Q 664 522 630 538 L 570 554 L 548 582"
+              fill="none" stroke="#53B7E8" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- 🟠 Tung Chung Line (#F7943E) & 🟦 Airport Express (#00888A) -->
+        <path d="M 206 502 L 258 432 L 316 376 L 348 316 L 392 316 Q 404 316 404 330 L 404 544 Q 404 562 424 562 L 472 562"
+              fill="none" stroke="#F7943E" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 192 428 L 168 468 Q 168 484 188 484 L 246 426 L 310 368 L 394 368 L 394 552 Q 394 570 416 570 L 472 570"
+              fill="none" stroke="#00888A" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- 🩷 Disneyland Resort Line (#F173AC) -->
+        <path d="M 258 432 L 294 456 L 294 488"
+              fill="none" stroke="#F173AC" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- 🔴 Tsuen Wan Line (#E2231A): Tsuen Wan -> Mei Foo -> Prince Edward -> Mong Kok -> Jordan -> TST -> Admiralty -> Central -->
+        <path d="M 184 316 L 548 316 Q 568 316 568 336 L 568 552 Q 568 574 548 574 L 472 574"
+              fill="none" stroke="#E2231A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- 🟢 Kwun Tong Line (#00AB4E): Whampoa -> Mong Kok -> Prince Edward -> Kowloon Tong -> Diamond Hill -> Kowloon Bay -> Kwun Tong -> Yau Tong -> Tiu Keng Leng -->
+        <path d="M 738 462 L 692 444 L 578 444 L 578 336 Q 578 316 598 316 L 878 316 Q 898 316 898 336 L 898 446 Q 898 468 924 468 L 982 468"
+              fill="none" stroke="#00AB4E" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- 🟣 Tseung Kwan O Line (#7D499D): North Point -> Quarry Bay -> Yau Tong -> Tiu Keng Leng -> Po Lam / LOHAS Park -->
+        <path d="M 804 574 L 872 574 Q 890 574 890 554 L 890 486 Q 890 468 912 468 L 1022 468 Q 1044 468 1044 446 L 1044 374 M 1018 468 L 1046 502"
+              fill="none" stroke="#7D499D" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- 🔵 Island Line (#0071CE): Kennedy Town -> Central -> Admiralty -> Wan Chai -> Causeway Bay -> North Point -> Tai Koo -> Chai Wan -->
+        <path d="M 270 582 L 952 582 Q 974 582 992 600 L 1038 646 L 1038 684"
+              fill="none" stroke="#0071CE" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- 🍋 South Island Line (#BAC429): Admiralty -> Ocean Park -> Wong Chuk Hang -> South Horizons -->
+        <path d="M 548 582 Q 576 582 576 610 L 576 642 Q 576 664 550 664 L 484 664 L 444 684 L 382 684"
+              fill="none" stroke="#BAC429" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+        <!-- Iconic Landmarks (Airport & Disneyland badges matching the official map) -->
+        <text x="168" y="498" text-anchor="middle" font-size="16">✈️</text>
+        <text x="294" y="518" text-anchor="middle" font-size="16">🏰</text>
+
+        <!-- Decorative Terminal End Dots (non-playable authentic map ends) -->
+        <g fill="#ffffff" stroke="#475569" stroke-width="2.5">
+          <circle cx="382" cy="132" r="5"/><circle cx="1034" cy="132" r="5"/>
+          <circle cx="134" cy="252" r="5"/><circle cx="270" cy="582" r="5"/>
+          <circle cx="1038" cy="684" r="5"/><circle cx="382" cy="684" r="5"/>
+          <circle cx="1044" cy="374" r="5"/><circle cx="206" cy="502" r="5"/>
+        </g>
+        <g font-size="9" font-weight="700" fill="#64748b">
+          <text x="382" y="121" text-anchor="middle">羅湖 Lo Wu</text>
+          <text x="1034" y="121" text-anchor="middle">烏溪沙 Wu Kai Sha</text>
+          <text x="134" y="270" text-anchor="middle">屯門 Tuen Mun</text>
+          <text x="270" y="600" text-anchor="middle">堅尼地城</text>
+          <text x="1012" y="688" text-anchor="end">柴灣 Chai Wan</text>
+          <text x="382" y="700" text-anchor="middle">海怡半島</text>
+          <text x="1032" y="366" text-anchor="end">寶琳 Po Lam</text>
+          <text x="206" y="519" text-anchor="middle">東涌</text>
+        </g>
 
         <!-- Aeroplane Chess Cross-Harbour Shortcuts -->
         ${shortcutsSvg}
 
-        <!-- 4 Corner Depots -->
-        ${depotsSvg}
-
-        <!-- Central Star Terminal Hub -->
-        <g transform="translate(460, 316)">
-          <rect x="-124" y="-56" width="248" height="106" rx="22" fill="#0b2545" stroke="#facc15" stroke-width="3.5"/>
-          <text x="0" y="-26" text-anchor="middle" font-size="15" font-weight="900" fill="#facc15">⭐ 港鐵星光總站 MTR HUB</text>
-          <text x="0" y="-4" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">${esc(modeLabel)}</text>
-          <text x="0" y="20" text-anchor="middle" font-size="12" font-weight="800" fill="#bae6fd">⭐ 星星站：${esc(starSt.zh)} ${esc(starSt.en)}</text>
-          <text x="0" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fde68a">同色站＝特快跳 +4 · ✈️＝過海捷徑</text>
+        <!-- Compact Official MTR Legend Box (Bottom-Left) -->
+        <g transform="translate(18, 594)">
+          <rect x="0" y="0" width="212" height="110" rx="12" fill="rgba(255,255,255,0.92)" stroke="#94a3b8" stroke-width="1.5"/>
+          <text x="10" y="18" font-size="10.5" font-weight="900" fill="#0b2545">🚆 飛行棋同色跳 +4 · ✈️ 過海捷徑</text>
+          <g font-size="9.5" font-weight="800" fill="#334155">
+            <rect x="10" y="28" width="14" height="5" rx="2.5" fill="#E2231A"/><text x="28" y="34">🔴 荃灣線 🦁</text>
+            <rect x="110" y="28" width="14" height="5" rx="2.5" fill="#0071CE"/><text x="128" y="34">🔵 港島線 🐬</text>
+            <rect x="10" y="46" width="14" height="5" rx="2.5" fill="#00AB4E"/><text x="28" y="52">🟢 觀塘線 🐸</text>
+            <rect x="110" y="46" width="14" height="5" rx="2.5" fill="#D97706"/><text x="128" y="52">🟡 屯馬線 🐻</text>
+            <rect x="10" y="64" width="14" height="5" rx="2.5" fill="#53B7E8"/><text x="28" y="70">東鐵綫 ERL</text>
+            <rect x="110" y="64" width="14" height="5" rx="2.5" fill="#7D499D"/><text x="128" y="70">將軍澳綫 TKO</text>
+            <rect x="10" y="82" width="14" height="5" rx="2.5" fill="#F7943E"/><text x="28" y="88">東涌/機鐵</text>
+            <rect x="110" y="82" width="14" height="5" rx="2.5" fill="#F173AC"/><text x="128" y="88">迪士尼/南港島</text>
+            <text x="10" y="103" font-size="8.8" fill="#64748b">⭐星星 🪙金幣 🎫道具 ❓奇遇 🛠️檢查</text>
+          </g>
         </g>
 
-        <!-- 28 Stations -->
+        <!-- 32 Playable MTR Stations -->
         ${stationsSvg}
 
-        <!-- Train Tokens -->
+        <!-- XL Animated Character Pins (Always on top!) -->
         ${trainsSvg}
       </svg>
     `;
@@ -584,9 +718,23 @@
       </div>
 
       <div class="play-layout">
-        <!-- SVG MTR Circuit Board -->
+        <!-- Official HK MTR System Map Board -->
         <div class="board-card">
-          ${renderMtrBoardSvg(st)}
+          <div class="location-spotlight" style="border-color:${activeLine.color};background:${activeLine.softBg};">
+            <div class="loc-left">
+              <span class="loc-avatar" style="background:${activeLine.color};">${activeLine.charEmoji}</span>
+              <div>
+                <div class="loc-title">${esc(active.name)} ${bi('現在位置', 'is at')} <strong style="color:${activeLine.dark};">【${esc(M.STATIONS[active.stationId].zh)} ${esc(M.STATIONS[active.stationId].en)}】</strong></div>
+                <div class="loc-sub">➡️ ${bi('下一站', 'Next')}: ${esc(M.STATIONS[(active.stationId + 1) % M.STATIONS.length].zh)} ${esc(M.STATIONS[(active.stationId + 1) % M.STATIONS.length].en)} · ⭐ ${bi('星星站', 'Star')}: ${esc(M.STATIONS[st.starStationId].zh)}</div>
+              </div>
+            </div>
+            <button type="button" class="mini-pill-btn" id="btn-toggle-zoom">
+              ${ui.mapZoomed ? '🔎 ' + bi('恢復全圖', 'Fit Map') : '🔍 ' + bi('放大地圖', 'Zoom Map')}
+            </button>
+          </div>
+          <div class="board-scroll-wrap ${ui.mapZoomed ? 'zoomed' : ''}">
+            ${renderMtrBoardSvg(st)}
+          </div>
           <div class="station-tooltip">
             <span>
               <span class="line-badge" style="background:${inspLine.color};margin-right:6px;">${inspLine.shortZh}</span>
@@ -1185,6 +1333,22 @@
       }
       if (btn.id === 'btn-sfx') { A.toggleSfx(); render(); return; }
       if (btn.id === 'btn-bgm') { A.toggleBgm(); render(); return; }
+      if (btn.id === 'btn-toggle-zoom') {
+        ui.mapZoomed = !ui.mapZoomed;
+        A.playOctopusBeep();
+        render();
+        if (ui.mapZoomed && ui.game) {
+          const wrap = document.querySelector('.board-scroll-wrap');
+          const act = E.getActivePlayer(ui.game);
+          const stObj = act && M.STATIONS[act.stationId];
+          if (wrap && stObj) {
+            const targetX = (stObj.x / 1120) * wrap.scrollWidth - wrap.clientWidth / 2;
+            const targetY = (stObj.y / 720) * wrap.scrollHeight - wrap.clientHeight / 2;
+            wrap.scrollTo({ left: Math.max(0, targetX), top: Math.max(0, targetY), behavior: 'smooth' });
+          }
+        }
+        return;
+      }
 
       // Setup controls
       if (btn.dataset.setMode) { ui.setup.mode = btn.dataset.setMode; render(); return; }

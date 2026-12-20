@@ -153,7 +153,7 @@
         difficulty: p.difficulty || 'L2',
         isAI: !!p.isAI,
         stationId: line.startStation,
-        inDepot: true,
+        inDepot: false,
         stepsOnLoop: 0,
         lapsCompleted: 0,
         coins: cfg.mode === 'coop' ? 0 : 4, // Start with 4 friendly Octopus Coins

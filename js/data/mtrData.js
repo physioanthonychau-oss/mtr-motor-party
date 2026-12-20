@@ -1,146 +1,158 @@
-// 港鐵大肌肉派對 MTR Motor Party — HK MTR Map, Lines, Items, Events & Minigames
+// 港鐵大肌肉派對 MTR Motor Party — Authentic Hong Kong MTR System Map Data
+// Faithfully modeled on the official HK MTR System Map (viewBox 1120x720)
+// 32 Playable Stations (divisible by 4 for Aeroplane Chess Same-Color Jumps & Shortcuts)
 (function (root) {
   const M = (root.MTR_DATA = root.MTR_DATA || {});
 
-  // 4 Aeroplane-Chess Colors mapped to iconic Hong Kong MTR Lines
+  // 4 Aeroplane-Chess Colored Lines + Cute Large Animal Conductor Characters for ages 3–6
   M.LINES = [
     {
       id: 'red',
       code: 'TWL',
-      nameZh: '荃灣線列車',
-      nameEn: 'Tsuen Wan Line',
-      shortZh: '紅車',
+      nameZh: '荃灣線・小獅子',
+      nameEn: 'Tsuen Wan · Lion',
+      shortZh: '紅線',
       shortEn: 'Red',
+      charNameZh: '小獅子',
+      charNameEn: 'Lion',
+      charEmoji: '🦁',
       color: '#E2231A',
       softBg: '#FEF2F2',
       border: '#FCA5A5',
       dark: '#991B1B',
-      startStation: 0,
-      depotX: 62,
-      depotY: 62,
+      startStation: 0, // 荃灣 Tsuen Wan (0 % 4 === 0)
       emoji: '🔴',
-      trainIcon: '🚆'
+      trainIcon: '🦁'
     },
     {
       id: 'blue',
       code: 'ISL',
-      nameZh: '港島線列車',
-      nameEn: 'Island Line',
-      shortZh: '藍車',
+      nameZh: '港島線・小海豚',
+      nameEn: 'Island · Dolphin',
+      shortZh: '藍線',
       shortEn: 'Blue',
+      charNameZh: '小海豚',
+      charNameEn: 'Dolphin',
+      charEmoji: '🐬',
       color: '#0071CE',
       softBg: '#EFF6FF',
       border: '#93C5FD',
       dark: '#1E40AF',
-      startStation: 7,
-      depotX: 858,
-      depotY: 62,
+      startStation: 9, // 中環 Central (9 % 4 === 1)
       emoji: '🔵',
-      trainIcon: '🚇'
+      trainIcon: '🐬'
     },
     {
       id: 'green',
       code: 'KTL',
-      nameZh: '觀塘線列車',
-      nameEn: 'Kwun Tong Line',
-      shortZh: '綠車',
+      nameZh: '觀塘線・小青蛙',
+      nameEn: 'Kwun Tong · Frog',
+      shortZh: '綠線',
       shortEn: 'Green',
+      charNameZh: '小青蛙',
+      charNameEn: 'Frog',
+      charEmoji: '🐸',
       color: '#00AB4E',
       softBg: '#ECFDF5',
       border: '#6EE7B7',
       dark: '#065F46',
-      startStation: 14,
-      depotX: 858,
-      depotY: 618,
+      startStation: 18, // 九龍灣 Kowloon Bay (18 % 4 === 2)
       emoji: '🟢',
-      trainIcon: '🚈'
+      trainIcon: '🐸'
     },
     {
       id: 'gold',
       code: 'TML',
-      nameZh: '屯馬黃金列車',
-      nameEn: 'Tuen Ma Gold',
-      shortZh: '黃車',
+      nameZh: '屯馬線・小熊熊',
+      nameEn: 'Tuen Ma · Bear',
+      shortZh: '黃線',
       shortEn: 'Gold',
+      charNameZh: '小熊熊',
+      charNameEn: 'Bear',
+      charEmoji: '🐻',
       color: '#D97706',
       softBg: '#FFFBEB',
       border: '#FCD34D',
       dark: '#92400E',
-      startStation: 21,
-      depotX: 62,
-      depotY: 618,
+      startStation: 27, // 南昌 Nam Cheong (27 % 4 === 3)
       emoji: '🟡',
-      trainIcon: '🚄'
+      trainIcon: '🐻'
     }
   ];
 
   M.LINE_BY_ID = {};
   M.LINES.forEach((l) => { M.LINE_BY_ID[l.id] = l; });
 
+  // Official HK MTR System Line Palette (for rendering the complete realistic HK MTR map!)
+  M.OFFICIAL_LINES = [
+    { id: 'twl', nameZh: '荃灣綫', nameEn: 'Tsuen Wan Line', color: '#E2231A' },
+    { id: 'ktl', nameZh: '觀塘綫', nameEn: 'Kwun Tong Line', color: '#00AB4E' },
+    { id: 'isl', nameZh: '港島綫', nameEn: 'Island Line', color: '#0071CE' },
+    { id: 'tml', nameZh: '屯馬綫', nameEn: 'Tuen Ma Line', color: '#9A3B26' },
+    { id: 'erl', nameZh: '東鐵綫', nameEn: 'East Rail Line', color: '#53B7E8' },
+    { id: 'tko', nameZh: '將軍澳綫', nameEn: 'Tseung Kwan O Line', color: '#7D499D' },
+    { id: 'tcl', nameZh: '東涌綫', nameEn: 'Tung Chung Line', color: '#F7943E' },
+    { id: 'ael', nameZh: '機場快綫', nameEn: 'Airport Express', color: '#00888A' },
+    { id: 'drl', nameZh: '迪士尼綫', nameEn: 'Disneyland Resort', color: '#F173AC' },
+    { id: 'sil', nameZh: '南港島綫', nameEn: 'South Island Line', color: '#BAC429' }
+  ];
+
   // Aeroplane Chess cyclic color mapping: index % 4 -> line id
-  // Guarantees each player starts on their own color (0=red, 7=blue, 14=green, 21=gold)
-  // AND +4 same-color jumps & +12 shortcuts always land on matching colors!
-  M.COLOR_CYCLE = ['red', 'gold', 'green', 'blue'];
+  // Guarantees each player starts on their own color (0=red, 9=blue, 18=green, 27=gold)
+  // AND +4 Same-Color Jumps & +12 Cross-Harbour Shortcuts always land on matching colors!
+  M.COLOR_CYCLE = ['red', 'blue', 'green', 'gold'];
 
-  // 28 Iconic Hong Kong MTR Stations in clockwise loop (SVG viewBox 920x680)
-  // Top: 0..7, Right: 8..13, Bottom: 14..21, Left: 22..27
-  const TOP_X = [148, 237, 326, 415, 505, 594, 683, 772];
-  const RIGHT_Y = [154, 228, 302, 376, 450, 524];
-  const BOT_X = [772, 683, 594, 505, 415, 326, 237, 148];
-  const LEFT_Y = [524, 450, 376, 302, 228, 154];
-
-  function stationCoord(idx) {
-    if (idx <= 7) return { x: TOP_X[idx], y: 82, edge: 'top' };
-    if (idx <= 13) return { x: 832, y: RIGHT_Y[idx - 8], edge: 'right' };
-    if (idx <= 21) return { x: BOT_X[idx - 14], y: 598, edge: 'bottom' };
-    return { x: 88, y: LEFT_Y[idx - 22], edge: 'left' };
-  }
-
+  // 32 Iconic Hong Kong MTR Stations positioned strictly according to the official HK MTR System Map (1120x720)
+  // lblPos: 'top' | 'bottom' | 'left' | 'right' | 'tl' | 'tr' | 'bl' | 'br'
   const RAW_STATIONS = [
-    // Top Edge (Tsuen Wan -> Kowloon -> Admiralty -> Central)
-    { id: 0, zh: '荃灣', en: 'Tsuen Wan', type: 'coin', isDepotStart: 'red' },
-    { id: 1, zh: '葵芳', en: 'Kwai Fong', type: 'coin' },
-    { id: 2, zh: '美孚', en: 'Mei Foo', type: 'item', interchange: true, starSpot: true },
-    { id: 3, zh: '旺角', en: 'Mong Kok', type: 'happening', interchange: true, starSpot: true },
-    { id: 4, zh: '尖沙咀', en: 'Tsim Sha Tsui', type: 'shortcut', shortcutLine: 'red', shortcutTo: 16, shortcutNameZh: '九龍過海特快', shortcutNameEn: 'Kowloon Express' },
-    { id: 5, zh: '金鐘', en: 'Admiralty', type: 'item', interchange: true, starSpot: true },
-    { id: 6, zh: '海洋公園', en: 'Ocean Park', type: 'happening' },
-    { id: 7, zh: '中環', en: 'Central', type: 'coin', isDepotStart: 'blue', interchange: true, starSpot: true },
+    // --- Tsuen Wan Line (West -> Nathan Rd -> Cross Harbour) ---
+    { id: 0,  zh: '荃灣',     en: 'Tsuen Wan',      x: 184, y: 316, lblPos: 'top',    mtrLine: 'twl', type: 'coin', isDepotStart: 'red' },
+    { id: 1,  zh: '葵芳',     en: 'Kwai Fong',      x: 274, y: 316, lblPos: 'top',    mtrLine: 'twl', type: 'coin' },
+    { id: 2,  zh: '荔景',     en: 'Lai King',       x: 348, y: 316, lblPos: 'top',    mtrLine: 'twl', type: 'item', interchange: true },
+    { id: 3,  zh: '美孚',     en: 'Mei Foo',        x: 418, y: 316, lblPos: 'top',    mtrLine: 'twl', type: 'happening', interchange: true, starSpot: true },
+    { id: 4,  zh: '太子',     en: 'Prince Edward',  x: 568, y: 344, lblPos: 'left',   mtrLine: 'twl', type: 'shortcut', interchange: true, shortcutLine: 'red', shortcutTo: 16, shortcutNameZh: '紅線直達將軍澳', shortcutNameEn: 'Red Express to TKO' },
+    { id: 5,  zh: '旺角',     en: 'Mong Kok',       x: 568, y: 394, lblPos: 'left',   mtrLine: 'twl', type: 'item', interchange: true, starSpot: true },
+    { id: 6,  zh: '佐敦',     en: 'Jordan',         x: 568, y: 444, lblPos: 'left',   mtrLine: 'twl', type: 'coin' },
+    { id: 7,  zh: '尖沙咀',   en: 'Tsim Sha Tsui',  x: 568, y: 492, lblPos: 'right',  mtrLine: 'twl', type: 'happening', interchange: true },
 
-    // Right Edge (HK Island East -> Cross Harbour)
-    { id: 8, zh: '灣仔', en: 'Wan Chai', type: 'coin' },
-    { id: 9, zh: '銅鑼灣', en: 'Causeway Bay', type: 'item' },
-    { id: 10, zh: '炮台山', en: 'Fortress Hill', type: 'signal' },
-    { id: 11, zh: '太古', en: 'Tai Koo', type: 'shortcut', shortcutLine: 'blue', shortcutTo: 23, shortcutNameZh: '東區過海隧道', shortcutNameEn: 'Eastern Harbour Tunnel' },
-    { id: 12, zh: '北角', en: 'North Point', type: 'happening', interchange: true, starSpot: true },
-    { id: 13, zh: '油塘', en: 'Yau Tong', type: 'coin' },
+    // --- Cross Victoria Harbour -> Hong Kong Island Line & South Island Line ---
+    { id: 8,  zh: '金鐘',     en: 'Admiralty',      x: 548, y: 582, lblPos: 'bottom', mtrLine: 'isl', type: 'item', interchange: true, starSpot: true },
+    { id: 9,  zh: '中環',     en: 'Central',        x: 472, y: 582, lblPos: 'bottom', mtrLine: 'isl', type: 'coin', isDepotStart: 'blue', interchange: true, starSpot: true },
+    { id: 10, zh: '海洋公園', en: 'Ocean Park',     x: 576, y: 642, lblPos: 'right',  mtrLine: 'sil', type: 'happening' },
+    { id: 11, zh: '灣仔',     en: 'Wan Chai',       x: 626, y: 582, lblPos: 'top',    mtrLine: 'isl', type: 'coin' },
+    { id: 12, zh: '銅鑼灣',   en: 'Causeway Bay',   x: 696, y: 582, lblPos: 'bottom', mtrLine: 'isl', type: 'item' },
+    { id: 13, zh: '北角',     en: 'North Point',    x: 804, y: 582, lblPos: 'bottom', mtrLine: 'isl', type: 'shortcut', interchange: true, starSpot: true, shortcutLine: 'blue', shortcutTo: 25, shortcutNameZh: '藍線過海紅磡特快', shortcutNameEn: 'Blue Cross-Harbour Express' },
+    { id: 14, zh: '太古',     en: 'Tai Koo',        x: 912, y: 582, lblPos: 'bottom', mtrLine: 'isl', type: 'signal' },
 
-    // Bottom Edge (Kowloon East -> New Territories)
-    { id: 14, zh: '觀塘', en: 'Kwun Tong', type: 'coin', isDepotStart: 'green' },
-    { id: 15, zh: '九龍灣', en: 'Kowloon Bay', type: 'item' },
-    { id: 16, zh: '黃大仙', en: 'Wong Tai Sin', type: 'coin' },
-    { id: 17, zh: '鑽石山', en: 'Diamond Hill', type: 'happening', interchange: true, starSpot: true },
-    { id: 18, zh: '太子', en: 'Prince Edward', type: 'shortcut', shortcutLine: 'green', shortcutTo: 2, shortcutNameZh: '西九特快線', shortcutNameEn: 'West Kowloon Express' },
-    { id: 19, zh: '九龍塘', en: 'Kowloon Tong', type: 'signal' },
-    { id: 20, zh: '大圍', en: 'Tai Wai', type: 'item', interchange: true, starSpot: true },
-    { id: 21, zh: '沙田', en: 'Sha Tin', type: 'coin', isDepotStart: 'gold' },
+    // --- Eastern Harbour Tseung Kwan O Line -> Kwun Tong Line ---
+    { id: 15, zh: '油塘',     en: 'Yau Tong',       x: 924, y: 468, lblPos: 'bottom', mtrLine: 'tko', type: 'coin', interchange: true },
+    { id: 16, zh: '調景嶺',   en: 'Tiu Keng Leng',  x: 982, y: 468, lblPos: 'bottom', mtrLine: 'tko', type: 'happening', interchange: true },
+    { id: 17, zh: '觀塘',     en: 'Kwun Tong',      x: 898, y: 404, lblPos: 'right',  mtrLine: 'ktl', type: 'coin' },
+    { id: 18, zh: '九龍灣',   en: 'Kowloon Bay',    x: 898, y: 342, lblPos: 'right',  mtrLine: 'ktl', type: 'item', isDepotStart: 'green' },
+    { id: 19, zh: '鑽石山',   en: 'Diamond Hill',   x: 816, y: 316, lblPos: 'top',    mtrLine: 'ktl', type: 'happening', interchange: true, starSpot: true },
+    { id: 20, zh: '黃大仙',   en: 'Wong Tai Sin',   x: 744, y: 316, lblPos: 'top',    mtrLine: 'ktl', type: 'coin' },
+    { id: 21, zh: '九龍塘',   en: 'Kowloon Tong',   x: 664, y: 316, lblPos: 'tl',     mtrLine: 'ktl', type: 'signal', interchange: true },
 
-    // Left Edge (Tuen Ma -> West Kowloon -> Disneyland -> Tsing Yi)
-    { id: 22, zh: '啟德', en: 'Kai Tak', type: 'happening' },
-    { id: 23, zh: '紅磡', en: 'Hung Hom', type: 'coin', interchange: true, starSpot: true },
-    { id: 24, zh: '柯士甸', en: 'Austin', type: 'signal' },
-    { id: 25, zh: '南昌', en: 'Nam Cheong', type: 'shortcut', shortcutLine: 'gold', shortcutTo: 9, shortcutNameZh: '西隧黃金特快', shortcutNameEn: 'Western Harbour Express' },
-    { id: 26, zh: '迪士尼', en: 'Disneyland', type: 'item', interchange: true, starSpot: true },
-    { id: 27, zh: '青衣', en: 'Tsing Yi', type: 'coin' }
+    // --- East Rail Line (New Territories) -> Tuen Ma Line (Kowloon) ---
+    { id: 22, zh: '大圍',     en: 'Tai Wai',        x: 664, y: 256, lblPos: 'left',   mtrLine: 'erl', type: 'shortcut', interchange: true, starSpot: true, shortcutLine: 'green', shortcutTo: 2, shortcutNameZh: '綠線新界特快線', shortcutNameEn: 'Green NT Express' },
+    { id: 23, zh: '沙田',     en: 'Sha Tin',        x: 664, y: 196, lblPos: 'left',   mtrLine: 'erl', type: 'coin' },
+    { id: 24, zh: '啟德',     en: 'Kai Tak',        x: 816, y: 378, lblPos: 'right',  mtrLine: 'tml', type: 'item' },
+    { id: 25, zh: '紅磡',     en: 'Hung Hom',       x: 664, y: 492, lblPos: 'right',  mtrLine: 'tml', type: 'coin', interchange: true, starSpot: true },
+    { id: 26, zh: '柯士甸',   en: 'Austin',         x: 504, y: 484, lblPos: 'left',   mtrLine: 'tml', type: 'signal' },
+    { id: 27, zh: '南昌',     en: 'Nam Cheong',     x: 404, y: 382, lblPos: 'right',  mtrLine: 'tml', type: 'coin', isDepotStart: 'gold', interchange: true },
+
+    // --- Tung Chung Line, Disneyland Resort Line & Airport Express (Lantau!) ---
+    { id: 28, zh: '青衣',     en: 'Tsing Yi',       x: 316, y: 376, lblPos: 'right',  mtrLine: 'tcl', type: 'item', interchange: true },
+    { id: 29, zh: '欣澳',     en: 'Sunny Bay',      x: 258, y: 432, lblPos: 'left',   mtrLine: 'tcl', type: 'coin', interchange: true },
+    { id: 30, zh: '迪士尼',   en: 'Disneyland',     x: 294, y: 488, lblPos: 'bottom', mtrLine: 'drl', type: 'happening', starSpot: true },
+    { id: 31, zh: '機場',     en: 'Airport',        x: 168, y: 468, lblPos: 'left',   mtrLine: 'ael', type: 'shortcut', shortcutLine: 'gold', shortcutTo: 11, shortcutNameZh: '黃線機場直通市區', shortcutNameEn: 'Gold Airport Express' }
   ];
 
   M.STATIONS = RAW_STATIONS.map((s) => {
-    const pos = stationCoord(s.id);
     const lineId = M.COLOR_CYCLE[s.id % 4];
     const line = M.LINE_BY_ID[lineId];
     return {
       ...s,
-      ...pos,
       lineId,
       color: line.color
     };
@@ -153,7 +165,7 @@
     item: { id: 'item', icon: '🎫', zh: '售票機道具站', en: 'MTR Item Shop', descZh: '抽一張神奇港鐵車票道具！', descEn: 'Draw a magical MTR Item!' },
     happening: { id: 'happening', icon: '❓', zh: '港鐵奇遇站', en: 'MTR Happening', descZh: '觸發好玩香港港鐵驚喜事件！', descEn: 'Trigger a fun HK MTR surprise!' },
     signal: { id: 'signal', icon: '🛠️', zh: '訊號檢查站', en: 'Signal Check', descZh: '做一個平衡定格守護金幣！', descEn: 'Hold a recovery pose to keep Coins!' },
-    shortcut: { id: 'shortcut', icon: '✈️', zh: '過海特快口', en: 'Express Tunnel', descZh: '同色列車可飛越維港捷徑！', descEn: 'Matching line zooms across Victoria Harbour!' }
+    shortcut: { id: 'shortcut', icon: '✈️', zh: '同色特快口', en: 'Express Shortcut', descZh: '同色角色可飛越香港特快捷徑！', descEn: 'Matching color zooms across HK!' }
   };
 
   // Mario Party MTR Items
@@ -361,7 +373,7 @@
     }
   ];
 
-  // Train Ticket Choice presets (for Optional Ticket Choice Mode in M3)
+  // Train Ticket Choice presets
   M.TICKETS = [
     { id: 'local', min: 1, max: 2, intensity: 1, icon: '🚃', nameZh: '慢車票 (1–2 站)', nameEn: 'Local (1–2)' },
     { id: 'rapid', min: 3, max: 4, intensity: 2, icon: '🚆', nameZh: '快車票 (3–4 站)', nameEn: 'Rapid (3–4)' },

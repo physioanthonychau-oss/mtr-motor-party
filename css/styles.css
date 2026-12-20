@@ -180,7 +180,7 @@ button {
 /* ==================== Main Layout ==================== */
 .main-container {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1360px;
   margin: 0 auto;
   padding: 14px 16px 24px;
   flex: 1;
@@ -454,7 +454,7 @@ button {
 
 .play-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.9fr);
+  grid-template-columns: minmax(0, 1.85fr) minmax(290px, 0.78fr);
   gap: 14px;
   align-items: start;
 }
@@ -466,6 +466,68 @@ button {
   border: 2px solid #cbd5e1;
   box-shadow: var(--shadow-card);
   position: relative;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.location-spotlight {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 2px solid var(--mtr-blue);
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.loc-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.loc-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.55rem;
+  border: 2.5px solid #fff;
+  box-shadow: 0 3px 10px rgba(11, 37, 69, 0.22);
+  flex-shrink: 0;
+}
+
+.loc-title {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--mtr-navy);
+  line-height: 1.25;
+}
+
+.loc-sub {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.board-scroll-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 14px;
+}
+
+.board-scroll-wrap.zoomed {
+  overflow: auto;
+  max-height: 68dvh;
+  -webkit-overflow-scrolling: touch;
+  border: 2px solid #93c5fd;
 }
 
 .mtr-board-svg {
@@ -473,8 +535,41 @@ button {
   height: auto;
   display: block;
   border-radius: 14px;
-  background: #f8fbff;
+  background: #bfe3f7;
   user-select: none;
+}
+
+.mtr-board-svg.is-zoomed {
+  width: 170%;
+  min-width: 820px;
+  max-width: none;
+}
+
+@keyframes tokenBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+
+.active-token-bounce {
+  animation: tokenBounce 1.15s ease-in-out infinite;
+}
+
+@keyframes radarPulse {
+  0% { transform: scale(0.82); opacity: 0.42; }
+  70% { transform: scale(1.22); opacity: 0.08; }
+  100% { transform: scale(0.82); opacity: 0.42; }
+}
+
+.radar-ring-outer {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: radarPulse 1.6s ease-out infinite;
+}
+
+.radar-ring-inner {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: radarPulse 1.6s ease-out 0.35s infinite;
 }
 
 .station-node {
