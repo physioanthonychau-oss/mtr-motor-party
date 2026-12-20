@@ -1189,6 +1189,28 @@ button {
   border-radius: 999px;
 }
 
+.exercise-art-wrap.is-wide {
+  max-width: 100%;
+}
+
+.exercise-art-wrap.is-wide .exercise-art-img {
+  max-height: 220px;
+  object-fit: contain;
+  background: #ffffff;
+}
+
+.exercise-art-wrap.compact.is-wide {
+  max-width: 220px;
+}
+
+.photo-tag.art-badge {
+  background: rgba(2, 132, 199, 0.86);
+}
+
+.ex-top-grid.is-wide-art {
+  grid-template-columns: 1fr;
+}
+
 /* ==================== Modals & iOS Bottom Sheets ==================== */
 .modal-root {
   position: fixed;

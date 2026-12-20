@@ -10,10 +10,17 @@
   // Initial balanced 4-corner setup heading to Prince Edward (太子) at equal distance (10 stops!)
   const defaultBalanced = M.findEqualDistanceStarts('pre', 4, 10);
 
+  // Load persisted Boy/Girl demonstration model preference
+  let savedGender = 'boy';
+  try {
+    const g = localStorage.getItem('mtr_pt_demo_gender');
+    if (g === 'girl' || g === 'boy') savedGender = g;
+  } catch (_) {}
+
   const ui = {
     tab: 'setup', // 'setup' | 'play' | 'library' | 'summary'
     lang: 'bi',   // 'bi' | 'zh' | 'en'
-    gender: 'boy',
+    gender: savedGender,
     setup: {
       mode: 'vs',
       playerCount: 2,
@@ -979,13 +986,14 @@
     });
 
     const photoCount = P ? P.getPhotoCount() : 0;
+    const artCount = G.getArtCoverageCount ? G.getArtCoverageCount(ui.gender) : 0;
     return `
       <div class="card">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
           <div>
             <h2 class="section-title" style="margin:0;">📚 ${bi('160 項大肌肉運動資料庫', '160-Exercise Gross Motor Library')}</h2>
             <p style="margin:4px 0 0;font-size:0.82rem;color:#475569;">
-              ${bi(`120 無器材 + 40 診所器材 · 本機已上傳 ${photoCount} 張診所示範照`, `120 Prop-Free + 40 Clinic Props · ${photoCount} local clinic photos`)}
+              ${bi(`120 無器材（已載入 ${artCount}/120 標準${ui.gender === 'girl' ? '女孩' : '男孩'}插畫）+ 40 診所器材 · 本機已上傳 ${photoCount} 張診所示範照`, `120 Prop-Free (${artCount}/120 standardized ${ui.gender} illustrations) + 40 Clinic Props · ${photoCount} local clinic photos`)}
             </p>
           </div>
           <button type="button" class="mini-pill-btn" id="btn-lib-gender">
@@ -1156,6 +1164,9 @@
       </div>
     `;
 
+    const artInfo = G.getExerciseArt ? G.getExerciseArt(ex.id, ui.gender) : null;
+    const isWideArt = !ui.modalForceStick && !(P && P.getPhotoSync(ex.id)) && artInfo && artInfo.layout === 'wide';
+
     root.innerHTML = `
       <div class="modal-sheet">
         <div class="sheet-handle"></div>
@@ -1172,7 +1183,7 @@
         </div>
 
         <div class="modal-body">
-          <div class="ex-top-grid">
+          <div class="ex-top-grid ${isWideArt ? 'is-wide-art' : ''}">
             <div>${S.renderExerciseVisual(ex, { forceStick: ui.modalForceStick, gender: ui.gender })}</div>
             <div>
               <div class="ex-badges">
@@ -1365,6 +1376,7 @@
       if (target.id === 'btn-gender' || target.id === 'btn-lib-gender') {
         ui.gender = ui.gender === 'boy' ? 'girl' : 'boy';
         window.PT_DEMO_GENDER = ui.gender;
+        try { localStorage.setItem('mtr_pt_demo_gender', ui.gender); } catch (_) {}
         render();
         return;
       }
