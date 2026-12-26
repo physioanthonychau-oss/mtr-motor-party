@@ -42,9 +42,10 @@
     lastFollowedKey: null,
     isRollingDice: false,
     diceInterval: null,
+    diceRevealTimer: null,
+    rolledResult: null,
     diceFace: '🎲',
     modalForceStick: false,
-    bonusChecked: false,
     repCount: 0,
     timerRemaining: 0,
     timerRunning: false,
@@ -89,7 +90,6 @@
 
   function initExerciseHelpers(exercise) {
     stopTimer();
-    ui.bonusChecked = false;
     ui.modalForceStick = false;
     ui.repCount = 0;
     ui.timerRemaining = exercise && exercise.unit === '秒' ? (exercise.baseNum || 5) : 0;
@@ -161,7 +161,12 @@
       clearInterval(ui.diceInterval);
       ui.diceInterval = null;
     }
+    if (ui.diceRevealTimer) {
+      clearTimeout(ui.diceRevealTimer);
+      ui.diceRevealTimer = null;
+    }
     ui.isRollingDice = false;
+    ui.rolledResult = null;
   }
 
   // ==================== SMOOTH VECTOR TRANSIT PATH GEOMETRY HELPERS ====================
@@ -853,6 +858,23 @@
             🤖 ${bi(`輪到 ${active.name} 出發！`, `Start ${active.name}'s Turn!`)}
           </button>
         `;
+      } else if (ui.rolledResult) {
+        const rr = ui.rolledResult;
+        const tierText = rr.intensity === 1
+          ? bi('⭐ 簡單任務 (1–2)', 'Easy (1–2)')
+          : (rr.intensity === 2 ? bi('⭐⭐ 中等任務 (3–4)', 'Medium (3–4)') : bi('⭐⭐⭐ 困難任務 (5–6)', 'Hard (5–6)'));
+        actionHtml = `
+          <div class="dice-stage">
+            <div class="dice-cube revealed" id="dice-cube">${rr.rolled}</div>
+            <div class="dice-result-banner" id="dice-result-banner">
+              <div class="dice-result-num">🎲 ${bi(`擲出 ${rr.rolled} 點！`, `Rolled ${rr.rolled}!`)}</div>
+              <div class="dice-result-sub">${tierText} · ${bi(`可走 ${rr.rolled} 步`, `${rr.rolled} Steps`)}</div>
+              <button type="button" class="dice-result-btn" id="btn-open-rolled-ex">
+                ▶️ ${bi('立即查看運動', 'Open Exercise')}
+              </button>
+            </div>
+          </div>
+        `;
       } else {
         actionHtml = `
           <div class="dice-stage">
@@ -1073,7 +1095,7 @@
                 </div>
                 ${S.renderExerciseVisual(ex, { compact: true, gender: ui.gender })}
                 <strong style="font-size:0.9rem;color:#0b2545;">${esc(bi(ex.name, ex.nameEn, ' · '))}</strong>
-                <div style="font-size:0.78rem;color:#475569;">🎯 ${esc(bi(ex.baseText, ex.baseTextEn))} · ✨ ${esc(bi(ex.bonusText, ex.bonusTextEn))}</div>
+                <div style="font-size:0.78rem;color:#475569;">🎯 ${esc(bi(ex.baseText, ex.baseTextEn))}</div>
                 <div style="font-size:0.76rem;color:#92400e;background:#fefce8;padding:6px 8px;border-radius:10px;">💬 ${esc(bi(ex.cue, ex.cueEn))}</div>
                 <div class="lib-card-actions">
                   <button type="button" class="mini-pill-btn" style="flex:1;" data-upload-photo="${ex.id}">📷 ${hasPhoto ? bi('更換照片', 'Replace') : bi('上傳診所照', 'Upload Photo')}</button>
@@ -1194,7 +1216,7 @@
     ` : `
       <div class="helper-box">
         <div>
-          <div style="font-size:0.76rem;font-weight:700;color:#0369a1;">🔢 ${bi('次數計數器', 'Rep Counter')} (${bi('目標', 'Target')}: ${ex.baseNum} / ✨${ex.bonusNum})</div>
+          <div style="font-size:0.76rem;font-weight:700;color:#0369a1;">🔢 ${bi('次數計數器', 'Rep Counter')} (${bi('目標', 'Target')}: ${ex.baseNum} ${ex.unit})</div>
           <div class="helper-readout" id="rep-display">${ui.repCount} / ${ex.baseNum} ${ex.unit}</div>
         </div>
         <div class="helper-actions">
@@ -1213,7 +1235,8 @@
         <div class="modal-header" style="background:${theme.softBg};">
           <div>
             <span class="line-badge" style="background:${theme.color};">${theme.charEmoji} ${esc(player.name)}</span>
-            <span class="tag-pill" style="margin-left:4px;background:#fef08a;color:#854d0e;">🎲 ${pm.rolled} ${bi('步', 'Steps')} · ${diceTierLabel}</span>
+            <span class="modal-dice-badge">🎲 ${pm.rolled}</span>
+            <span class="tag-pill" style="margin-left:4px;background:#fef08a;color:#854d0e;">${bi(`擲出 ${pm.rolled} 點 · 可走 ${pm.rolled} 步`, `Rolled ${pm.rolled} · ${pm.rolled} Steps`)} · ${diceTierLabel}</span>
           </div>
           <div style="display:flex;gap:6px;">
             <button type="button" class="mini-pill-btn" id="btn-swap-ex">🔄 ${bi('換題', 'Swap')}</button>
@@ -1240,21 +1263,13 @@
         </div>
 
         <div class="modal-footer-sticky">
-          <label class="bonus-check-bar">
-            <input type="checkbox" id="chk-bonus" ${ui.bonusChecked ? 'checked' : ''} />
-            <span>✨ <strong>${bi('加碼挑戰紀錄', 'Bonus Challenge')}</strong>：${esc(bi(ex.bonusText, ex.bonusTextEn))}</span>
-          </label>
           <div class="judge-row">
             <button type="button" class="btn-judge fail" data-judge-move="failed">
               <span>❌ ${bi('失敗', 'Failed')}</span>
               <small>${bi('留在原地 (0 步)', 'Stay in place')}</small>
             </button>
-            <button type="button" class="btn-judge assist" data-judge-move="assisted">
-              <span>🤝 ${bi('協助完成', 'Assisted')}</span>
-              <small>${bi(`可走 ${pm.rolled} 步`, `Move ${pm.rolled} steps`)}</small>
-            </button>
             <button type="button" class="btn-judge indep" data-judge-move="independent">
-              <span>⭐ ${bi('獨立完成', 'Independent')}</span>
+              <span>✅ ${bi('成功完成', 'Completed')}</span>
               <small>${bi(`可走 ${pm.rolled} 步`, `Move ${pm.rolled} steps`)}</small>
             </button>
           </div>
@@ -1372,12 +1387,27 @@
     }, 1000);
   }
 
+  function openRolledExerciseModal() {
+    if (!ui.game || !ui.rolledResult) return;
+    if (ui.diceRevealTimer) {
+      clearTimeout(ui.diceRevealTimer);
+      ui.diceRevealTimer = null;
+    }
+    const rolled = ui.rolledResult.rolled;
+    ui.rolledResult = null;
+    const res = E.rollDice(ui.game, rolled);
+    if (res.ok && res.pending) {
+      initExerciseHelpers(res.pending.exercise);
+    }
+    render();
+  }
+
   function handleRollDice() {
-    if (!ui.game || ui.isRollingDice) return;
+    if (!ui.game || ui.isRollingDice || ui.rolledResult) return;
     stopDiceRoll();
     ui.isRollingDice = true;
     let ticks = 0;
-    const faces = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣'];
+    const faces = ['1', '2', '3', '4', '5', '6'];
     render();
 
     ui.diceInterval = setInterval(() => {
@@ -1388,14 +1418,16 @@
       if (cube) cube.textContent = ui.diceFace;
 
       if (ticks >= 7) {
-        stopDiceRoll();
-        const res = E.rollDice(ui.game);
-        if (res.ok && res.pending) {
-          ui.diceFace = faces[res.pending.rolled - 1];
-          initExerciseHelpers(res.pending.exercise);
-          A.playMtrChime();
-        }
+        clearInterval(ui.diceInterval);
+        ui.diceInterval = null;
+        ui.isRollingDice = false;
+        const rolled = 1 + Math.floor(Math.random() * 6);
+        const intensity = rolled <= 2 ? 1 : (rolled <= 4 ? 2 : 3);
+        ui.diceFace = String(rolled);
+        ui.rolledResult = { rolled, intensity };
+        A.playMtrChime();
         render();
+        ui.diceRevealTimer = setTimeout(openRolledExerciseModal, 1200);
       }
     }, 80);
   }
@@ -1438,7 +1470,6 @@
       if (t.id === 'sel-common-start') { ui.setup.commonStart = t.value; applyRouteModeSync(); render(); return; }
       if (t.id === 'sel-common-goal') { ui.setup.commonGoal = t.value; applyRouteModeSync(); render(); return; }
       if (t.id === 'sel-pref-dist') { ui.setup.preferredDist = Number(t.value); applyRouteModeSync(); render(); return; }
-      if (t.id === 'chk-bonus') { ui.bonusChecked = !!t.checked; if (ui.bonusChecked) A.playOctopusBeep(); renderActiveModal(); return; }
       if (t.id === 'lib-filter-diff') { ui.libFilter.diff = t.value; render(); return; }
       if (t.id === 'lib-filter-prop') { ui.libFilter.prop = t.value; render(); return; }
       if (t.id === 'lib-filter-domain') { ui.libFilter.domain = t.value; render(); return; }
@@ -1599,6 +1630,7 @@
 
       // Roll Dice / AI Turn
       if (target.id === 'btn-roll-dice') { handleRollDice(); return; }
+      if (target.id === 'btn-open-rolled-ex') { openRolledExerciseModal(); return; }
       if (target.id === 'btn-run-ai' && ui.game) {
         const res = E.resolveAITurn(ui.game);
         if (res.ok) { A.playStepHop(2); render(); }
@@ -1625,16 +1657,14 @@
       }
       if (target.id === 'btn-rep-plus') {
         ui.repCount += 1;
-        A.playOctopusBeep();
         const pm = ui.game && ui.game.pendingMove;
-        if (pm && ui.repCount >= pm.exercise.bonusNum && !ui.bonusChecked) {
-          ui.bonusChecked = true;
+        if (pm && ui.repCount === pm.exercise.baseNum) {
           A.playSuccess();
-          renderActiveModal();
         } else {
-          const d = document.getElementById('rep-display');
-          if (d && pm) d.textContent = `${ui.repCount} / ${pm.exercise.baseNum} ${pm.exercise.unit}`;
+          A.playOctopusBeep();
         }
+        const d = document.getElementById('rep-display');
+        if (d && pm) d.textContent = `${ui.repCount} / ${pm.exercise.baseNum} ${pm.exercise.unit}`;
         return;
       }
       if (target.id === 'btn-rep-reset') { ui.repCount = 0; renderActiveModal(); return; }
@@ -1643,11 +1673,10 @@
       if (target.dataset.judgeMove && ui.game) {
         stopTimer();
         const out = target.dataset.judgeMove;
-        const res = E.judgeExercise(ui.game, out, ui.bonusChecked);
+        const res = E.judgeExercise(ui.game, out);
         if (res.ok) {
-          if (out === 'independent') A.playSuccess();
-          else if (out === 'assisted') A.playAssist();
-          else A.playGentleTry();
+          if (out === 'failed') A.playGentleTry();
+          else A.playSuccess();
           render();
         }
         return;
@@ -1657,6 +1686,8 @@
       if (target.id === 'btn-next-turn' && ui.game) {
         const res = E.advanceTurn(ui.game);
         if (res.ok) {
+          ui.diceFace = '🎲';
+          ui.rolledResult = null;
           if (res.phase === 'game_over') { A.playStarFanfare(); ui.tab = 'summary'; }
           else A.playOctopusBeep();
           render();

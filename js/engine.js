@@ -358,13 +358,13 @@
       return { ok: true, phase: 'turn_resolved' };
     }
 
-    // Independent or Assisted: child gets full rolled steps and freely chooses path (forward/backward/transfer)!
+    // Completed: child gets full rolled steps and freely chooses path (forward/backward/transfer)!
     state.stepsRemaining = pm.rolled;
     state.turnPath = [player.stationId];
     state.lastHighlights.push({
-      icon: outcome === 'independent' ? '⭐' : '🤝',
-      zh: `${outcome === 'independent' ? '獨立完成' : '協助完成'}！可以自由選擇前行、後退或轉線走 ${pm.rolled} 站！`,
-      en: `${outcome === 'independent' ? 'Independent' : 'Assisted'}! Choose your route for ${pm.rolled} stations!`
+      icon: '✅',
+      zh: `成功完成！可以自由選擇前行、後退或轉線走 ${pm.rolled} 站！`,
+      en: `Completed! Choose your route for ${pm.rolled} stations!`
     });
     state.phase = 'await_step_move';
     state.turnBanner = {
@@ -654,17 +654,14 @@
 
     state.players.filter((p) => !p.isAI).forEach((p) => {
       const pLogs = state.sessionLog.filter((l) => l.playerId === p.id);
-      const ind = pLogs.filter((l) => l.outcome === 'independent').length;
-      const ast = pLogs.filter((l) => l.outcome === 'assisted').length;
+      const doneCount = pLogs.filter((l) => l.outcome !== 'failed').length;
       const fld = pLogs.filter((l) => l.outcome === 'failed').length;
-      const bon = pLogs.filter((l) => l.bonusAchieved).length;
-      lines.push(`[${p.name}] 難度: ${p.difficulty} | 總任務: ${pLogs.length} (獨立 ${ind} / 協助 ${ast} / 失敗 ${fld} | 加碼 ${bon})`);
+      lines.push(`[${p.name}] 難度: ${p.difficulty} | 總任務: ${pLogs.length} (完成 ${doneCount} / 失敗 ${fld})`);
       pLogs.forEach((l, i) => {
-        const tag = l.outcome === 'independent' ? '⭐獨立' : (l.outcome === 'assisted' ? '🤝協助' : '❌失敗');
-        const bonTag = l.bonusAchieved ? '+✨加碼' : '';
+        const tag = l.outcome === 'failed' ? '❌失敗' : '✅完成';
         const propObj = G.PROPS && G.PROPS[l.prop];
         const propTag = l.prop && l.prop !== 'none' && propObj ? ` [${propObj.label}]` : '';
-        lines.push(`  ${i + 1}. R${l.round} (🎲${l.rolled}) [${l.exerciseId}] ${l.exerciseName} (${l.posture})${propTag} -> ${tag}${bonTag}`);
+        lines.push(`  ${i + 1}. R${l.round} (🎲${l.rolled}) [${l.exerciseId}] ${l.exerciseName} (${l.posture})${propTag} -> ${tag}`);
       });
       lines.push('');
     });
