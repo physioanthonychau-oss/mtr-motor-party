@@ -490,7 +490,7 @@
         : (o.hasStar
           ? `<circle cx="${s.x + 14}" cy="${s.y - 14}" r="10.5" fill="#facc15" stroke="#ffffff" stroke-width="2"/><text x="${s.x + 14}" y="${s.y - 10}" text-anchor="middle" font-size="11.5">⭐</text>`
           : (isTransfer
-            ? `<rect x="${s.x - 19}" y="${pillY}" width="38" height="15" rx="7.5" fill="${o.primaryLine.color}" stroke="#ffffff" stroke-width="1.6"/><text x="${s.x}" y="${pillY + 10.5}" text-anchor="middle" font-size="9" font-weight="900" fill="#ffffff">轉線</text>`
+            ? `<rect x="${s.x - 19}" y="${pillY}" width="38" height="15" rx="7.5" fill="${o.primaryLine.color}" stroke="#ffffff" stroke-width="1.6"/><text class="pill-lbl" x="${s.x}" y="${pillY + 10.5}" text-anchor="middle" font-size="9" font-weight="900" fill="#ffffff">轉線</text>`
             : ''));
 
       return `
@@ -681,6 +681,7 @@
         <div class="mtr-line-ribbons">
           <span class="line-badge" style="background:#0f766e;">🗺️ 98 ${bi('個真實港鐵站', 'Real MTR Stations')}</span>
           <span class="line-badge" style="background:#d97706;">⭐ ${bi(`棋盤同時 ${starCountPreview} 粒繞路星星`, `${starCountPreview} Detour Star(s) on Board`)}</span>
+          <span class="line-badge" style="background:#7c3aed;">🔀 ${bi('轉地鐵線會直接用完步數', 'Line Transfer Uses All Steps')}</span>
         </div>
       </section>
 
@@ -892,16 +893,22 @@
         const sb = (b.isGoal ? 100 : 0) + (b.hasStar ? 60 : 0) + (b.leadsToGoal ? 20 : 0) + (b.isTransfer ? 8 : 0) - (b.isBacktrack ? 15 : 0);
         return sb - sa;
       });
+      const hasTransferOpt = opts.some((o) => o.isTransfer);
       actionHtml = `
         <div class="steps-left-pill">
           👣 ${bi(`仲有 ${st.stepsRemaining} 步`, `${st.stepsRemaining} Step(s) Left`)} — ${bi('點選地圖發光箭嘴，或按下方車站方向鍵！', 'Tap glowing map arrows or direction buttons below!')}
+          ${hasTransferOpt && st.stepsRemaining > 1 ? `<div class="transfer-warn-note">🔀 ${bi('注意：轉乘其他地鐵線會直接用完餘下步數！', 'Note: Transferring to another line uses up all remaining steps!')}</div>` : ''}
         </div>
         <div class="step-options-grid">
           ${opts.map((o) => {
             const tags = [];
             if (o.isGoal) tags.push('🏁 ' + bi('到達終點！', 'GOAL!'));
             if (o.hasStar) tags.push('⭐ ' + bi('拎星星！', 'STAR!'));
-            if (o.isTransfer) tags.push(`🔀 ${bi('轉乘 ' + o.primaryLine.zh, 'Transfer → ' + o.primaryLine.en)}`);
+            if (o.isTransfer) {
+              tags.push(st.stepsRemaining > 1
+                ? `🔀 ${bi('轉乘 ' + o.primaryLine.zh + '（直接用完步數）', 'Transfer → ' + o.primaryLine.en + ' (Ends Turn)')}`
+                : `🔀 ${bi('轉乘 ' + o.primaryLine.zh + '（最後一步）', 'Transfer → ' + o.primaryLine.en + ' (Last Step)')}`);
+            }
             else if (o.isBacktrack) tags.push(`${o.arrow} ${bi('往回走', 'Go Back')}`);
             else if (o.leadsToGoal) tags.push(`${o.arrow} ${bi('往終點方向', 'Toward Goal')}`);
             else tags.push(`${o.arrow} ${bi('沿綫前行', 'Continue')}`);
@@ -968,7 +975,7 @@
         <div class="loc-left">
           <span class="loc-avatar" style="background:${activeTheme.color};">${activeTheme.charEmoji}</span>
           <div>
-            <div class="loc-title">${esc(active.name)} ${bi('現在位置', 'at')} <strong style="color:${activeTheme.dark};">【${esc(curSt.zh)} ${esc(curSt.en)}】</strong></div>
+            <div class="loc-title">${esc(active.name)} ${bi('現在位置', 'at')} <strong style="color:${activeTheme.dark};">【${esc(curSt.zh)} ${esc(curSt.en)}】</strong>${active.currentMtrLine && M.OFFICIAL_LINES[active.currentMtrLine] ? ` <span class="line-badge" style="background:${M.OFFICIAL_LINES[active.currentMtrLine].color};font-size:0.7rem;margin-left:4px;">${M.OFFICIAL_LINES[active.currentMtrLine].zh}</span>` : ''}</div>
             <div class="loc-sub">🏁 ${bi('終點', 'Goal')}: <strong>${esc(goalSt.zh)} ${esc(goalSt.en)}</strong> (${bi(`最短距離 ${remDist} 站`, `${remDist} stops away`)}) · ⭐ ${bi('棋盤星星', 'Stars')}: ${st.starStationIds.map((id) => M.STATION_BY_ID[id].zh).join('・')}</div>
           </div>
         </div>
@@ -1484,6 +1491,7 @@
         const res = E.stepToStation(ui.game, target.dataset.stepTo);
         if (res.ok) {
           if (res.arrivedNow || res.collectedStar) A.playStarFanfare();
+          else if (res.transferred) A.playShortcutZoom();
           else A.playStepHop(ui.game.turnPath.length);
           render();
         }

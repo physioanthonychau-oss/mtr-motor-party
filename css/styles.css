@@ -795,6 +795,17 @@ button {
   stroke-linejoin: round;
 }
 
+.station-node text.pill-lbl {
+  stroke: none;
+}
+
+.transfer-warn-note {
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: #b45309;
+  font-weight: 800;
+}
+
 .station-node:hover .st-ring {
   stroke-width: 4.5;
 }

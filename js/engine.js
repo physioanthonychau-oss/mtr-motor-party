@@ -220,7 +220,7 @@
         initialDistance: M.getDistance(startId, goalId),
         stationId: startId,
         previousStationId: null,
-        currentMtrLine: startSt.lines[0] || 'twl',
+        currentMtrLine: startSt.lines.length === 1 ? startSt.lines[0] : null,
         visitedPath: [startId],
         stationsStepped: 0, // Metric 1: stations stepped on from start to finish
         stars: 0,           // Metric 2: stars collected
@@ -386,7 +386,7 @@
       const st = M.STATION_BY_ID[edge.to];
       const nextDistGoal = M.getDistance(edge.to, player.goalStationId);
       const isBacktrack = edge.to === player.previousStationId;
-      const isTransfer = !edge.lines.includes(player.currentMtrLine);
+      const isTransfer = Boolean(player.currentMtrLine && !edge.lines.includes(player.currentMtrLine));
       const hasStar = state.starStationIds.includes(edge.to);
       const isGoal = edge.to === player.goalStationId;
 
@@ -399,7 +399,7 @@
         }
       }
 
-      const useLine = edge.lines.includes(player.currentMtrLine) ? player.currentMtrLine : edge.lines[0];
+      const useLine = (player.currentMtrLine && edge.lines.includes(player.currentMtrLine)) ? player.currentMtrLine : edge.lines[0];
       const dep = M.getDepartureVector ? M.getDepartureVector(curId, edge.to, useLine) : { angle: 0 };
       return {
         stationId: edge.to,
@@ -430,14 +430,16 @@
 
     const fromSt = M.STATION_BY_ID[player.stationId];
     const toSt = M.STATION_BY_ID[targetStationId];
-    const switchedLine = !edge.lines.includes(player.currentMtrLine);
+    const switchedLine = Boolean(player.currentMtrLine && !edge.lines.includes(player.currentMtrLine));
 
     player.previousStationId = player.stationId;
     player.stationId = targetStationId;
-    if (edge.lines[0] !== 'walk') {
-      player.currentMtrLine = edge.lines.includes(player.currentMtrLine) ? player.currentMtrLine : edge.lines[0];
+    if (edge.lines[0] === 'walk') {
+      player.currentMtrLine = toSt.lines.length === 1 ? toSt.lines[0] : null;
+    } else if (player.currentMtrLine && edge.lines.includes(player.currentMtrLine)) {
+      // Staying on the same MTR line
     } else {
-      player.currentMtrLine = toSt.lines[0] || player.currentMtrLine;
+      player.currentMtrLine = edge.lines.length === 1 ? edge.lines[0] : (switchedLine ? edge.lines[0] : null);
     }
 
     player.stationsStepped += 1;
@@ -445,13 +447,26 @@
     state.turnPath.push(targetStationId);
     state.stepsRemaining -= 1;
 
-    if (switchedLine && fromSt.interchange) {
-      const ln = M.OFFICIAL_LINES[player.currentMtrLine];
-      state.lastHighlights.push({
-        icon: '🔀',
-        zh: `在「${fromSt.zh}」轉乘${ln ? ln.zh : ''}前往「${toSt.zh}」！`,
-        en: `Transferred at ${fromSt.en} onto ${ln ? ln.en : ''} → ${toSt.en}!`
-      });
+    let forfeitedSteps = 0;
+    if (switchedLine) {
+      forfeitedSteps = state.stepsRemaining;
+      state.stepsRemaining = 0;
+      const targetLn = edge.lines[0] === 'walk'
+        ? M.OFFICIAL_LINES.walk
+        : M.OFFICIAL_LINES[player.currentMtrLine || edge.lines[0]];
+      if (forfeitedSteps > 0) {
+        state.lastHighlights.push({
+          icon: '🔀',
+          zh: `在「${fromSt.zh}」轉乘${targetLn ? targetLn.zh : '其他路綫'}前往「${toSt.zh}」（轉線已用完餘下 ${forfeitedSteps} 步，本回合結束）！`,
+          en: `Transferred at ${fromSt.en} onto ${targetLn ? targetLn.en : 'new line'} → ${toSt.en} (transfer used all ${forfeitedSteps} remaining step(s))!`
+        });
+      } else {
+        state.lastHighlights.push({
+          icon: '🔀',
+          zh: `在「${fromSt.zh}」轉乘${targetLn ? targetLn.zh : '其他路綫'}前往「${toSt.zh}」（剛好最後一步轉線成功）！`,
+          en: `Transferred at ${fromSt.en} onto ${targetLn ? targetLn.en : 'new line'} → ${toSt.en} (timed on your final step)!`
+        });
+      }
     }
 
     let collectedStar = false;
@@ -489,12 +504,16 @@
 
     if (state.stepsRemaining <= 0) {
       state.phase = 'turn_resolved';
-      if (!arrivedNow) {
+      if (!arrivedNow && switchedLine) {
+        pushFeed(state, '🔀', `${player.name} 轉線前往「${toSt.zh}」（用完本回合步數 · 累計 ${player.stationsStepped} 站）`, `${player.name} transferred to ${toSt.en} (turn ended · ${player.stationsStepped} stops)`);
+      } else if (!arrivedNow) {
         pushFeed(state, '🚆', `${player.name} 抵達「${toSt.zh}」（累計 ${player.stationsStepped} 站 · ⭐${player.stars}）`, `${player.name} moved to ${toSt.en} (${player.stationsStepped} stops, ⭐${player.stars})`);
       }
       state.turnBanner = arrivedNow
         ? { zh: `🎉 ${player.name} 成功抵達終點「${toSt.zh}」！按「繼續」前進！`, en: `🎉 ${player.name} reached ${toSt.en}! Tap Continue!` }
-        : { zh: `${player.name} 停在「${toSt.zh}」，按「下一位出發」繼續！`, en: `${player.name} stopped at ${toSt.en}. Tap Next Turn!` };
+        : (switchedLine
+          ? { zh: `🔀 ${player.name} 已轉線到達「${toSt.zh}」（轉地鐵線會直接用完步數），按「下一位出發」繼續！`, en: `🔀 ${player.name} transferred to ${toSt.en} (transferring lines ends turn). Tap Next Turn!` }
+          : { zh: `${player.name} 停在「${toSt.zh}」，按「下一位出發」繼續！`, en: `${player.name} stopped at ${toSt.en}. Tap Next Turn!` });
     } else {
       state.turnBanner = {
         zh: `${player.name} 到達「${toSt.zh}」，仲有 ${state.stepsRemaining} 步！揀下一個車站：`,
@@ -502,7 +521,7 @@
       };
     }
 
-    return { ok: true, collectedStar, newStarId, arrivedNow, stepsRemaining: state.stepsRemaining };
+    return { ok: true, collectedStar, newStarId, arrivedNow, transferred: switchedLine, forfeitedSteps, stepsRemaining: state.stepsRemaining };
   }
 
   // AI plays smoothly by stepping toward a nearby Detour Star (if <=3 hops away) or toward Destination
