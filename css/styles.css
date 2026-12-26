@@ -688,6 +688,13 @@ button {
   flex-wrap: wrap;
 }
 
+.loc-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 .loc-left {
   display: flex;
   align-items: center;

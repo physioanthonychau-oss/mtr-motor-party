@@ -39,7 +39,9 @@
     game: null,
     selectedStationId: null,
     mapZoomed: false,
+    lastFollowedKey: null,
     isRollingDice: false,
+    diceInterval: null,
     diceFace: '🎲',
     modalForceStick: false,
     bonusChecked: false,
@@ -127,16 +129,39 @@
     }
   }
 
-  function scrollMapToActivePlayer() {
+  function getPlayerScrollTarget(wrap, player) {
+    const stObj = player && M.STATION_BY_ID[player.stationId];
+    if (!wrap || !stObj) return null;
+    const rawX = (stObj.x / 1440) * wrap.scrollWidth - wrap.clientWidth / 2;
+    const rawY = (stObj.y / 900) * wrap.scrollHeight - wrap.clientHeight / 2;
+    const maxLeft = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
+    const maxTop = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
+    return {
+      left: Math.min(maxLeft, Math.max(0, rawX)),
+      top: Math.min(maxTop, Math.max(0, rawY))
+    };
+  }
+
+  function scrollMapToActivePlayer(smooth) {
     if (!ui.mapZoomed || !ui.game) return;
-    const wrap = document.querySelector('.board-scroll-wrap');
-    const act = E.getActivePlayer(ui.game);
-    const stObj = act && M.STATION_BY_ID[act.stationId];
-    if (wrap && stObj) {
-      const targetX = (stObj.x / 1440) * wrap.scrollWidth - wrap.clientWidth / 2;
-      const targetY = (stObj.y / 900) * wrap.scrollHeight - wrap.clientHeight / 2;
-      wrap.scrollTo({ left: Math.max(0, targetX), top: Math.max(0, targetY), behavior: 'smooth' });
+    const wrap = document.getElementById('play-board-scroll');
+    const active = E.getActivePlayer(ui.game);
+    const target = getPlayerScrollTarget(wrap, active);
+    if (!target) return;
+    if (smooth) {
+      wrap.scrollTo({ left: target.left, top: target.top, behavior: 'smooth' });
+    } else {
+      wrap.scrollLeft = target.left;
+      wrap.scrollTop = target.top;
     }
+  }
+
+  function stopDiceRoll() {
+    if (ui.diceInterval) {
+      clearInterval(ui.diceInterval);
+      ui.diceInterval = null;
+    }
+    ui.isRollingDice = false;
   }
 
   // ==================== SMOOTH VECTOR TRANSIT PATH GEOMETRY HELPERS ====================
@@ -772,18 +797,7 @@
   }
 
   // ==================== ACTIVE PLAY VIEW ====================
-  function renderPlayView() {
-    if (!ui.game) {
-      return `
-        <div class="card" style="text-align:center;padding:40px 20px;">
-          <h2>🚆 ${bi('尚未開始遊戲', 'No Active Session')}</h2>
-          <p style="color:#475569;">${bi('請先在設定頁選擇起點、終點與器材！', 'Pick Start/Goal stations and equipment on Setup first!')}</p>
-          <button type="button" class="btn-primary-launch" style="max-width:300px;" data-tab="setup">🎛️ ${bi('前往設定', 'Go to Setup')}</button>
-        </div>
-      `;
-    }
-
-    const st = ui.game;
+  function getPlayViewParts(st) {
     const active = E.getActivePlayer(st);
     const activeTheme = M.LINE_BY_ID[active.lineId];
     const curSt = M.STATION_BY_ID[active.stationId];
@@ -920,56 +934,82 @@
       <div class="feed-row"><span>${f.icon}</span><span><strong>R${f.round}</strong> ${esc(bi(f.zh, f.en))}</span></div>
     `).join('');
 
-    return `
-      <!-- Predictable 3-Step Visual Schedule -->
-      <div class="schedule-bar">
+    return {
+      scheduleHtml: `
         <div class="sched-step ${s1}">① ${bi('擲骰子', 'Roll Dice')}</div>
         <div class="sched-step ${s2}">② ${bi('做大肌肉運動', 'Do Exercise')}</div>
         <div class="sched-step ${s3}">③ ${bi('揀路線行港鐵', 'Choose Route')}</div>
-      </div>
-
-      <div class="play-layout">
-        <!-- Complete 98-Station HK MTR System Map -->
-        <div class="board-card">
-          <div class="location-spotlight" style="border-color:${activeTheme.color};background:${activeTheme.softBg};">
-            <div class="loc-left">
-              <span class="loc-avatar" style="background:${activeTheme.color};">${activeTheme.charEmoji}</span>
-              <div>
-                <div class="loc-title">${esc(active.name)} ${bi('現在位置', 'at')} <strong style="color:${activeTheme.dark};">【${esc(curSt.zh)} ${esc(curSt.en)}】</strong></div>
-                <div class="loc-sub">🏁 ${bi('終點', 'Goal')}: <strong>${esc(goalSt.zh)} ${esc(goalSt.en)}</strong> (${bi(`最短距離 ${remDist} 站`, `${remDist} stops away`)}) · ⭐ ${bi('棋盤星星', 'Stars')}: ${st.starStationIds.map((id) => M.STATION_BY_ID[id].zh).join('・')}</div>
-              </div>
-            </div>
-            <button type="button" class="mini-pill-btn" id="btn-toggle-zoom">
-              ${ui.mapZoomed ? '🗺️ ' + bi('全港地圖', 'Full Map') : '🔍 ' + bi('放大跟隨角色', 'Zoom to Me')}
-            </button>
-          </div>
-          <div class="board-scroll-wrap ${ui.mapZoomed ? 'zoomed' : ''}">
-            ${renderMtrBoardSvg(st)}
-          </div>
-          <div class="station-tooltip">
-            <span>${inspLinesHtml} <strong>${esc(inspSt.zh)} ${esc(inspSt.en)}</strong></span>
-            <span>${inspSt.interchange ? '🔀 ' + bi('轉車站（可自由轉線！）', 'Interchange (Transfer lines here!)') : '🚉 ' + bi('港鐵車站（可前行或後退）', 'MTR Station (Go forward or back)')}</span>
+      `,
+      spotlightBorder: activeTheme.color,
+      spotlightBg: activeTheme.softBg,
+      spotlightHtml: `
+        <div class="loc-left">
+          <span class="loc-avatar" style="background:${activeTheme.color};">${activeTheme.charEmoji}</span>
+          <div>
+            <div class="loc-title">${esc(active.name)} ${bi('現在位置', 'at')} <strong style="color:${activeTheme.dark};">【${esc(curSt.zh)} ${esc(curSt.en)}】</strong></div>
+            <div class="loc-sub">🏁 ${bi('終點', 'Goal')}: <strong>${esc(goalSt.zh)} ${esc(goalSt.en)}</strong> (${bi(`最短距離 ${remDist} 站`, `${remDist} stops away`)}) · ⭐ ${bi('棋盤星星', 'Stars')}: ${st.starStationIds.map((id) => M.STATION_BY_ID[id].zh).join('・')}</div>
           </div>
         </div>
+        <div class="loc-actions">
+          ${ui.mapZoomed ? `<button type="button" class="mini-pill-btn" id="btn-recenter-zoom">🎯 ${bi('置中', 'Center')}</button>` : ''}
+          <button type="button" class="mini-pill-btn" id="btn-toggle-zoom">
+            ${ui.mapZoomed ? '🗺️ ' + bi('全港地圖', 'Full Map') : '🔍 ' + bi('放大跟隨角色', 'Zoom to Me')}
+          </button>
+        </div>
+      `,
+      boardSvgHtml: renderMtrBoardSvg(st),
+      tooltipHtml: `
+        <span>${inspLinesHtml} <strong>${esc(inspSt.zh)} ${esc(inspSt.en)}</strong></span>
+        <span>${inspSt.interchange ? '🔀 ' + bi('轉車站（可自由轉線！）', 'Interchange (Transfer lines here!)') : '🚉 ' + bi('港鐵車站（可前行或後退）', 'MTR Station (Go forward or back)')}</span>
+      `,
+      sidePanelHtml: `
+        <div class="scoreboard-grid">${cardsHtml}</div>
 
-        <!-- Right HUD & Action Deck -->
-        <div class="side-panel">
-          <div class="scoreboard-grid">${cardsHtml}</div>
+        <div class="action-deck" style="border-color:${activeTheme.border};">
+          <div class="turn-banner-box" style="border-left-color:${activeTheme.color};">
+            ${esc(bi(st.turnBanner.zh, st.turnBanner.en))}
+          </div>
+          ${actionHtml}
+        </div>
 
-          <div class="action-deck" style="border-color:${activeTheme.border};">
-            <div class="turn-banner-box" style="border-left-color:${activeTheme.color};">
-              ${esc(bi(st.turnBanner.zh, st.turnBanner.en))}
-            </div>
-            ${actionHtml}
+        <div class="feed-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <strong style="font-size:0.84rem;color:#0b2545;">📜 ${bi('港鐵行程日誌', 'MTR Journey Log')}</strong>
+            <button type="button" class="mini-pill-btn" style="min-height:32px;padding:3px 10px;" id="btn-end-early">🏁 ${bi('結算成績', 'Finish & Score')}</button>
+          </div>
+          <div class="feed-list">${feedHtml || `<span style="color:#94a3b8;">${bi('準備出發！', 'Ready!')}</span>`}</div>
+        </div>
+      `
+    };
+  }
+
+  function renderPlayView() {
+    if (!ui.game) {
+      return `
+        <div class="card" style="text-align:center;padding:40px 20px;">
+          <h2>🚆 ${bi('尚未開始遊戲', 'No Active Session')}</h2>
+          <p style="color:#475569;">${bi('請先在設定頁選擇起點、終點與器材！', 'Pick Start/Goal stations and equipment on Setup first!')}</p>
+          <button type="button" class="btn-primary-launch" style="max-width:300px;" data-tab="setup">🎛️ ${bi('前往設定', 'Go to Setup')}</button>
+        </div>
+      `;
+    }
+
+    const parts = getPlayViewParts(ui.game);
+    return `
+      <div id="play-view-root">
+        <!-- Predictable 3-Step Visual Schedule -->
+        <div class="schedule-bar" id="play-schedule-bar">${parts.scheduleHtml}</div>
+
+        <div class="play-layout">
+          <!-- Complete 98-Station HK MTR System Map -->
+          <div class="board-card">
+            <div class="location-spotlight" id="play-spotlight" style="border-color:${parts.spotlightBorder};background:${parts.spotlightBg};">${parts.spotlightHtml}</div>
+            <div class="board-scroll-wrap ${ui.mapZoomed ? 'zoomed' : ''}" id="play-board-scroll">${parts.boardSvgHtml}</div>
+            <div class="station-tooltip" id="play-station-tooltip">${parts.tooltipHtml}</div>
           </div>
 
-          <div class="feed-card">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-              <strong style="font-size:0.84rem;color:#0b2545;">📜 ${bi('港鐵行程日誌', 'MTR Journey Log')}</strong>
-              <button type="button" class="mini-pill-btn" style="min-height:32px;padding:3px 10px;" id="btn-end-early">🏁 ${bi('結算成績', 'Finish & Score')}</button>
-            </div>
-            <div class="feed-list">${feedHtml || `<span style="color:#94a3b8;">${bi('準備出發！', 'Ready!')}</span>`}</div>
-          </div>
+          <!-- Right HUD & Action Deck -->
+          <div class="side-panel" id="play-side-panel">${parts.sidePanelHtml}</div>
         </div>
       </div>
     `;
@@ -1241,15 +1281,74 @@
 
     const main = document.getElementById('main-content');
     if (!main) return;
-    if (ui.tab === 'setup') main.innerHTML = renderSetupView();
-    else if (ui.tab === 'play') main.innerHTML = renderPlayView();
-    else if (ui.tab === 'library') main.innerHTML = renderLibraryView();
-    else if (ui.tab === 'summary') main.innerHTML = renderSummaryView();
+    if (ui.tab === 'setup') {
+      main.innerHTML = renderSetupView();
+    } else if (ui.tab === 'play') {
+      if (!ui.game) {
+        main.innerHTML = renderPlayView();
+        ui.lastFollowedKey = null;
+      } else {
+        const active = E.getActivePlayer(ui.game);
+        const followKey = active ? `${active.id}:${active.stationId}` : null;
+        const existingRoot = document.getElementById('play-view-root');
+        const wrap = document.getElementById('play-board-scroll');
+
+        if (existingRoot && wrap) {
+          const prevLeft = wrap.scrollLeft;
+          const prevTop = wrap.scrollTop;
+          const wasZoomed = wrap.classList.contains('zoomed');
+          const parts = getPlayViewParts(ui.game);
+
+          const schedEl = document.getElementById('play-schedule-bar');
+          if (schedEl) schedEl.innerHTML = parts.scheduleHtml;
+
+          const spotEl = document.getElementById('play-spotlight');
+          if (spotEl) {
+            spotEl.style.borderColor = parts.spotlightBorder;
+            spotEl.style.background = parts.spotlightBg;
+            spotEl.innerHTML = parts.spotlightHtml;
+          }
+
+          const tipEl = document.getElementById('play-station-tooltip');
+          if (tipEl) tipEl.innerHTML = parts.tooltipHtml;
+
+          const sideEl = document.getElementById('play-side-panel');
+          if (sideEl) sideEl.innerHTML = parts.sidePanelHtml;
+
+          wrap.classList.toggle('zoomed', ui.mapZoomed);
+          wrap.innerHTML = parts.boardSvgHtml;
+
+          if (wasZoomed && ui.mapZoomed) {
+            wrap.scrollLeft = prevLeft;
+            wrap.scrollTop = prevTop;
+          }
+
+          if (!ui.mapZoomed) {
+            ui.lastFollowedKey = null;
+          } else if (!wasZoomed) {
+            scrollMapToActivePlayer(false);
+            ui.lastFollowedKey = followKey;
+          } else if (followKey !== ui.lastFollowedKey) {
+            ui.lastFollowedKey = followKey;
+            requestAnimationFrame(() => scrollMapToActivePlayer(true));
+          }
+        } else {
+          main.innerHTML = renderPlayView();
+          if (ui.mapZoomed) {
+            scrollMapToActivePlayer(false);
+            ui.lastFollowedKey = followKey;
+          } else {
+            ui.lastFollowedKey = null;
+          }
+        }
+      }
+    } else if (ui.tab === 'library') {
+      main.innerHTML = renderLibraryView();
+    } else if (ui.tab === 'summary') {
+      main.innerHTML = renderSummaryView();
+    }
 
     renderActiveModal();
-    if (ui.tab === 'play' && ui.mapZoomed) {
-      setTimeout(scrollMapToActivePlayer, 30);
-    }
   }
 
   // ==================== TIMERS & DICE ====================
@@ -1275,12 +1374,13 @@
 
   function handleRollDice() {
     if (!ui.game || ui.isRollingDice) return;
+    stopDiceRoll();
     ui.isRollingDice = true;
     let ticks = 0;
     const faces = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣'];
     render();
 
-    const rollTimer = setInterval(() => {
+    ui.diceInterval = setInterval(() => {
       ticks += 1;
       ui.diceFace = faces[Math.floor(Math.random() * 6)];
       A.playDiceTick();
@@ -1288,9 +1388,8 @@
       if (cube) cube.textContent = ui.diceFace;
 
       if (ticks >= 7) {
-        clearInterval(rollTimer);
+        stopDiceRoll();
         const res = E.rollDice(ui.game);
-        ui.isRollingDice = false;
         if (res.ok && res.pending) {
           ui.diceFace = faces[res.pending.rolled - 1];
           initExerciseHelpers(res.pending.exercise);
@@ -1369,7 +1468,7 @@
       }
 
       // Tabs
-      if (target.dataset.tab) { stopTimer(); ui.tab = target.dataset.tab; render(); return; }
+      if (target.dataset.tab) { stopTimer(); stopDiceRoll(); ui.tab = target.dataset.tab; render(); return; }
 
       // Header Controls
       if (target.id === 'btn-lang') { ui.lang = ui.lang === 'bi' ? 'zh' : (ui.lang === 'zh' ? 'en' : 'bi'); render(); return; }
@@ -1386,6 +1485,13 @@
         ui.mapZoomed = !ui.mapZoomed;
         A.playOctopusBeep();
         render();
+        return;
+      }
+      if (target.id === 'btn-recenter-zoom') {
+        A.playOctopusBeep();
+        const active = ui.game && E.getActivePlayer(ui.game);
+        if (active) ui.lastFollowedKey = `${active.id}:${active.stationId}`;
+        scrollMapToActivePlayer(true);
         return;
       }
 
@@ -1474,6 +1580,8 @@
 
       // Start Game
       if (target.id === 'btn-start-game') {
+        stopTimer();
+        stopDiceRoll();
         const activePlayers = ui.setup.players.slice(0, ui.setup.playerCount).map((p) => ({ ...p }));
         ui.game = E.createGame({
           mode: ui.setup.mode,
@@ -1481,6 +1589,7 @@
           players: activePlayers
         });
         ui.selectedStationId = null;
+        ui.lastFollowedKey = null;
         ui.diceFace = '🎲';
         ui.tab = 'play';
         A.playMtrChime();
